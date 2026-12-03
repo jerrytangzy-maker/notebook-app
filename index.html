@@ -141,6 +141,8 @@ select.year{min-height:36px;border:1px solid var(--line);background:var(--surfac
 .fld>label,.fld>.lab{font:500 11px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
 .in{width:100%;min-height:46px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 12px;font-size:16px}
 textarea.in{min-height:84px;resize:vertical}
+.two>*{min-width:0}
+input[type=date].in{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;text-align:left;display:block}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
 .seg button{min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 8px;font-size:14px;line-height:1.2}
@@ -989,5 +991,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
+<script>(function(){var B="1796314312";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
