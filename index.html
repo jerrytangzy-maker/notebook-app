@@ -260,7 +260,8 @@ var CAT_RULES=[
  [/laparotomy|laparoscopy|damage control|fasciotomy|amputation/,"Laparotomy / emergency"],
  [/abscess|lipoma|skin|lesion|wound|debridement|vac\b|negative-pressure|toenail|lymph node|cyst|graft|circumcision|orchidopexy/,"Skin / soft tissue"]
 ];
-function categoryFor(name){var n=(name||"").toLowerCase();for(var i=0;i<CAT_RULES.length;i++){if(CAT_RULES[i][0].test(n))return CAT_RULES[i][1]}return ""}
+function customFor(name){var n=(name||"").toLowerCase(),a=settings.customProcs||[];for(var i=0;i<a.length;i++){if(a[i].name.toLowerCase()===n)return a[i]}return null}
+function categoryFor(name){var n=(name||"").toLowerCase();var cp=customFor(n);if(cp)return cp.category||"";for(var i=0;i<CAT_RULES.length;i++){if(CAT_RULES[i][0].test(n))return CAT_RULES[i][1]}return ""}
 
 /* ---------- helpers ---------- */
 function $(s,r){return (r||document).querySelector(s)}
@@ -285,7 +286,7 @@ var toastT;function toast(msg){var t=$("#toast");t.textContent=msg;t.hidden=fals
 
 /* ---------- state + storage ---------- */
 var cases=lsGet("opl.cases.v1",[]);
-var settings=Object.assign({recordId:true,hospital:"",last:{},goals:[],compact:false,syncUrl:"",syncToken:""},lsGet("opl.settings.v1",{}));
+var settings=Object.assign({recordId:true,hospital:"",last:{},goals:[],customProcs:[],compact:false,syncUrl:"",syncToken:""},lsGet("opl.settings.v1",{}));
 if(!settings.nhiDefault){settings.recordId=true;settings.nhiDefault=true}
 if(settings.setSnap===undefined){settings.setSnap=JSON.stringify({goals:settings.goals||[],hospital:settings.hospital||"",recordId:!!settings.recordId});if((settings.goals||[]).length||settings.hospital)settings.setTs=Date.now();lsSet("opl.settings.v1",settings)}
 var NHI_RE=/^[A-Z]{3}\d{4}$|^[A-Z]{3}\d{2}[A-Z]{2}$/;
@@ -295,7 +296,7 @@ var STANDALONE=!(window.claude&&window.claude.use),pendingDel=lsGet("opl.pdel.v1
 
 function mirror(){lsSet("opl.cases.v1",cases)}
 function clean(c){var o={};Object.keys(c).forEach(function(k){if(k!=="_local"&&c[k]!==undefined)o[k]=c[k]});return o}
-function syncPayload(){return {goals:settings.goals||[],hospital:settings.hospital||"",recordId:!!settings.recordId}}
+function syncPayload(){return {goals:settings.goals||[],hospital:settings.hospital||"",recordId:!!settings.recordId,customProcs:settings.customProcs||[]}}
 function saveSettings(){
   var snap=JSON.stringify(syncPayload()),changed=snap!==settings.setSnap;
   if(changed){settings.setSnap=snap;settings.setTs=Date.now()}
@@ -345,7 +346,7 @@ function uniqueSorted(key){var m={};cases.forEach(function(c){var v=(c[key]||"")
 function fillList(id,vals){var dl=$("#"+id);dl.textContent="";vals.forEach(function(v){dl.append(h("option",{value:v}))})}
 function fillLists(){
   var used=uniqueSorted("procedure");
-  var all=used.concat(PROCS.map(function(p){return p[0]}).filter(function(n){return used.indexOf(n)<0}));
+  var all=used.concat((settings.customProcs||[]).map(function(p){return p.name}).concat(PROCS.map(function(p){return p[0]})).filter(function(n){return used.indexOf(n)<0}));
   fillList("dl-proc",all);fillList("dl-ind",uniqueSorted("indication"));fillList("dl-cons",uniqueSorted("consultant"));
   fillList("dl-out",uniqueSorted("outcome").concat(OUTCOMES.filter(function(o){return uniqueSorted("outcome").indexOf(o)<0})));
   fillList("dl-hosp",uniqueSorted("hospital"));
@@ -436,7 +437,8 @@ function openForm(existing,prefill,opts){
   fillLists();
 
   var proc=h("input",{class:"in",id:"f-proc",list:"dl-proc",placeholder:"Search or type a procedure",autocomplete:"off",autocapitalize:"sentences",value:f.procedure||""});
-  var freq=uniqueSorted("procedure").slice(0,8);if(freq.length<8)freq=freq.concat(BASIC_FREQ.filter(function(n){return freq.indexOf(n)<0})).slice(0,8);
+  var freq=[];cases.slice().sort(function(a,b){return (b.date||"").localeCompare(a.date||"")||(b.updated||0)-(a.updated||0)}).forEach(function(c){var n=(c.procedure||"").trim();if(n&&freq.indexOf(n)<0&&freq.length<4)freq.push(n)});
+  if(freq.length<4)freq=freq.concat(BASIC_FREQ.filter(function(n){return freq.indexOf(n)<0})).slice(0,4);
   var quick=h("div",{class:"quick"},freq.map(function(n){return h("button",{type:"button",onclick:function(){proc.value=n;f.procedure=n;applyProc(true)}},n)}));
   var apprChips=chips(APPR,f.approach,function(v){f.approach=v;touchedApproach=true});
   var touchedCat=!!f.category;
@@ -448,14 +450,25 @@ function openForm(existing,prefill,opts){
   var fuBox=h("input",{type:"checkbox",id:"f-fu",checked:f.followUp==="Yes",onchange:function(e){f.followUp=e.target.checked?"Yes":"";fuWrap.hidden=!e.target.checked}});
   var browseBox=h("div",{class:"quick"});
   function fillBrowse(){
-    var cat=browseSel.value;browseBox.textContent="";if(!cat)return;
+    var cat=browseSel.value;browseBox.textContent="";addRow.hidden=!cat;if(!cat)return;
     var names={},counts={};cases.forEach(function(c){if(c.procedure){names[c.procedure]=1;counts[c.procedure]=(counts[c.procedure]||0)+1}});
-    PROCS.forEach(function(p){names[p[0]]=1});
+    PROCS.forEach(function(p){names[p[0]]=1});(settings.customProcs||[]).forEach(function(p){names[p.name]=1});
     Object.keys(names).filter(function(n){return (categoryFor(n)||"Other")===cat}).sort(function(a,b){return (counts[b]||0)-(counts[a]||0)||a.localeCompare(b)})
       .forEach(function(n){browseBox.append(h("button",{type:"button",onclick:function(){proc.value=n;f.procedure=n;applyProc(true)}},n))});
   }
+  var addIn=h("input",{class:"in",id:"f-newop",placeholder:"New operation, e.g. Hartmann's reversal",autocomplete:"off",autocapitalize:"sentences",style:"flex:1;min-width:0"});
+  var addRow=h("div",{style:"display:flex;gap:8px;margin-top:10px"},addIn,h("button",{type:"button",class:"btn",onclick:function(){
+    var n=addIn.value.trim().replace(/\s+/g," ");if(!n){addIn.focus();return}
+    var cat=browseSel.value==="Other"?"":browseSel.value;
+    var known=PROC_MAP[n.toLowerCase()]||customFor(n);
+    if(!known){settings.customProcs=(settings.customProcs||[]).concat([{name:n,category:cat}]);saveSettings();fillLists()}
+    addIn.value="";proc.value=n;f.procedure=n;
+    if(cat){f.category=cat;catSel.value=cat;touchedCat=true}
+    applyProc(true);if(cat){f.category=cat;catSel.value=cat}
+    toast(known?"Already in your list. Selected":"Added to "+(browseSel.value||"your list"));fillBrowse()}},"Add"));
+  addRow.hidden=true;
   var browseSel=h("select",{class:"in",id:"f-browse","aria-label":"Browse procedures by category",onchange:fillBrowse},h("option",{value:""},"Choose a category"),CATS.concat(["Other"]).map(function(c){return h("option",{value:c},c)}));
-  var browse=h("details",{class:"more",style:"margin:8px 0 0"},h("summary",{text:"Browse all procedures"}),h("div",{class:"fld"},browseSel,browseBox));
+  var browse=h("details",{class:"more",style:"margin:8px 0 0"},h("summary",{text:"Browse all procedures"}),h("div",{class:"fld"},browseSel,browseBox,addRow));
   var steps=h("textarea",{class:"in",id:"f-steps",rows:"3",placeholder:"e.g. Entry. Ports. Dissection. Retrieval.",value:f.steps||""});
   function applyProc(fromChip){
     f.procedure=proc.value.trim();
@@ -889,7 +902,7 @@ async function syncAll(manual){
     up.forEach(function(c){delete c._local});
     var rs=res.settings,rts=rs?Number(rs.ts)||0:0;
     if(rs&&rts>(settings.setTs||0)){
-      try{var sv=JSON.parse(rs.value);settings.goals=sv.goals||[];settings.hospital=sv.hospital||"";settings.recordId=!!sv.recordId;settings.setTs=rts;settings.setSnap=JSON.stringify(syncPayload());lsSet("opl.settings.v1",settings)}catch(e){}
+      try{var sv=JSON.parse(rs.value);settings.goals=sv.goals||[];settings.hospital=sv.hospital||"";settings.recordId=!!sv.recordId;settings.customProcs=sv.customProcs||settings.customProcs||[];settings.setTs=rts;settings.setSnap=JSON.stringify(syncPayload());lsSet("opl.settings.v1",settings)}catch(e){}
     }else if((settings.setTs||0)>rts){
       checkRes(await sheetPost({op:"settings",value:JSON.stringify(syncPayload()),ts:settings.setTs}));
     }
