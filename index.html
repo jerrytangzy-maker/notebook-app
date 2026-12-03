@@ -276,6 +276,7 @@ var toastT;function toast(msg){var t=$("#toast");t.textContent=msg;t.hidden=fals
 var cases=lsGet("opl.cases.v1",[]);
 var settings=Object.assign({recordId:true,hospital:"",last:{},goals:[],syncUrl:"",syncToken:""},lsGet("opl.settings.v1",{}));
 if(!settings.nhiDefault){settings.recordId=true;settings.nhiDefault=true}
+if(settings.setSnap===undefined){settings.setSnap=JSON.stringify({goals:settings.goals||[],hospital:settings.hospital||"",recordId:!!settings.recordId});if((settings.goals||[]).length||settings.hospital)settings.setTs=Date.now();lsSet("opl.settings.v1",settings)}
 var NHI_RE=/^[A-Z]{3}\d{4}$|^[A-Z]{3}\d{2}[A-Z]{2}$/;
 var view="log",filter="all",query="",year="all";
 var col=null,profileDoc=null,syncState="local",pushed=false;
@@ -283,7 +284,15 @@ var STANDALONE=!(window.claude&&window.claude.use),pendingDel=lsGet("opl.pdel.v1
 
 function mirror(){lsSet("opl.cases.v1",cases)}
 function clean(c){var o={};Object.keys(c).forEach(function(k){if(k!=="_local"&&c[k]!==undefined)o[k]=c[k]});return o}
-function saveSettings(){lsSet("opl.settings.v1",settings);if(profileDoc){profileDoc.set(settings).catch(function(){})}}
+function syncPayload(){return {goals:settings.goals||[],hospital:settings.hospital||"",recordId:!!settings.recordId}}
+function saveSettings(){
+  var snap=JSON.stringify(syncPayload()),changed=snap!==settings.setSnap;
+  if(changed){settings.setSnap=snap;settings.setTs=Date.now()}
+  lsSet("opl.settings.v1",settings);
+  if(profileDoc){profileDoc.set(settings).catch(function(){})}
+  if(changed&&sheetOn())pushSettings();
+}
+function pushSettings(){return sheetPost({op:"settings",value:JSON.stringify(syncPayload()),ts:settings.setTs}).then(checkRes).catch(function(){})}
 function saveCase(c){
   c.updated=Date.now();
   var i=cases.findIndex(function(x){return x.id===c.id});
@@ -681,7 +690,7 @@ function renderGoals(root){
       h("div",{class:"small",text:(left?left+" to go":"Goal reached")+due}),
       h("div",{class:"btnrow",style:"margin-top:10px"},h("button",{class:"btn sm",onclick:function(){openGoal(g)}},"Edit"))));
   });
-  root.append(h("p",{class:"small",text:STANDALONE?"Goals are stored on this phone only. Your cases still sync to the sheet.":"Goals are saved with your account."}));
+  root.append(h("p",{class:"small",text:STANDALONE?(sheetOn()?"Goals sync with your Google Sheet, so every device you connect shows the same targets.":"Goals are stored on this phone until you connect a Google Sheet under More."):"Goals are saved with your account."}));
 }
 function openGoal(existing){
   var g=existing?Object.assign({},existing):{id:uid(),kind:"all",value:"",operatorOnly:true,target:"",by:"",name:""};
@@ -846,7 +855,7 @@ function remoteDelete(ids){
 async function syncAll(manual){
   if(!sheetOn()||syncBusy)return;syncBusy=true;setSync("local","Syncing…");
   try{
-    var remote=checkRes(await sheetGet()).cases||[];
+    var res=checkRes(await sheetGet()),remote=res.cases||[];
     var dels=pendingDel.slice();
     if(dels.length){checkRes(await sheetPost({op:"delete",ids:dels}));pendingDel=[];lsSet("opl.pdel.v1",pendingDel);remote=remote.filter(function(x){return dels.indexOf(x.id)<0})}
     var local={};cases.forEach(function(c){local[c.id]=c});var rid={};
@@ -859,6 +868,12 @@ async function syncAll(manual){
     var up=cases.filter(function(c){return c._local||!rid[c.id]});
     for(var i=0;i<up.length;i+=25){checkRes(await sheetPost({op:"upsert",cases:up.slice(i,i+25).map(clean)}))}
     up.forEach(function(c){delete c._local});
+    var rs=res.settings,rts=rs?Number(rs.ts)||0:0;
+    if(rs&&rts>(settings.setTs||0)){
+      try{var sv=JSON.parse(rs.value);settings.goals=sv.goals||[];settings.hospital=sv.hospital||"";settings.recordId=!!sv.recordId;settings.setTs=rts;settings.setSnap=JSON.stringify(syncPayload());lsSet("opl.settings.v1",settings)}catch(e){}
+    }else if((settings.setTs||0)>rts){
+      checkRes(await sheetPost({op:"settings",value:JSON.stringify(syncPayload()),ts:settings.setTs}));
+    }
     mirror();lastSync=Date.now();lsSet("opl.lastsync.v1",lastSync);setSync("cloud");render();
     if(manual)toast("Synced with your Google Sheet");
   }catch(e){setSync("local","Not synced");if(manual)toast("Sync failed. Check the web app URL and secret word.")}
