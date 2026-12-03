@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Operative Logbook</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Logbook">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: phone-first app. Sticky header, scrolling case list, bottom tab bar, full-screen entry sheet. */
+:root{
+  --bg:#eef3f3; --surface:#ffffff; --ink:#11242b; --muted:#5a6f76; --line:#d5e0e1;
+  --accent:#0a766f; --accent-ink:#ffffff; --accent-soft:#d9efec;
+  --warn:#9a4a08; --warn-soft:#fbe8d6; --crit:#b3261e; --ok:#2f7d3a;
+  --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b1417; --surface:#122025; --ink:#e6f0f1; --muted:#8aa2a8; --line:#223338;
+  --accent:#3fc1b6; --accent-ink:#04201d; --accent-soft:#153a37;
+  --warn:#f0a35e; --warn-soft:#3a2a17; --crit:#ff8a80; --ok:#7fd18a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1417; --surface:#122025; --ink:#e6f0f1; --muted:#8aa2a8; --line:#223338;
+  --accent:#3fc1b6; --accent-ink:#04201d; --accent-soft:#153a37;
+  --warn:#f0a35e; --warn-soft:#3a2a17; --crit:#ff8a80; --ok:#7fd18a; color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 150px;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding:14px 0 10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+header.top h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.sync{font:500 11px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+.sync.ok i{background:var(--ok)}
+.sync.warn i{background:var(--warn)}
+
+.tools{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.search{width:100%;min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:0 12px;font-size:16px}
+.filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.f{flex:none;min-height:36px;padding:0 12px;border:1px solid var(--line);background:var(--surface);border-radius:8px;font-size:13px;color:var(--muted)}
+.f[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink);font-weight:500}
+
+.month{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px;display:flex;justify-content:space-between}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{width:100%;text-align:left;display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
+.row:active{background:var(--accent-soft)}
+.dt{display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid var(--line);padding-right:10px}
+.dt b{font:500 20px/1 var(--mono)}
+.dt span{font:500 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.row h3{margin:0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.row p{margin:2px 0 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font:500 11px var(--mono);padding:2px 7px;border-radius:5px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.tag.role{background:var(--accent-soft);border-color:transparent;color:var(--ink)}
+.tag.warn{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
+.tag.ex{border-style:dashed}
+
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:22px 18px;text-align:left}
+.empty h2{margin:0 0 6px;font-size:17px}
+.empty p{margin:0 0 14px;color:var(--muted)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px}
+
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-weight:500}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{color:var(--crit);border-color:var(--crit)}
+.btn.armed{background:var(--crit);color:#fff;border-color:var(--crit)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(3,1fr);padding:6px max(16px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px))}
+nav.tabs button{border:0;background:none;min-height:48px;font-size:12px;font-weight:500;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button[aria-current="page"]{color:var(--accent)}
+.fab{position:fixed;z-index:25;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));height:54px;padding:0 20px;border-radius:27px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:16px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.fab svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.card p{margin:0 0 10px}
+.card p.small,.small{font-size:13px;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
+.tile b{display:block;font:500 28px/1.1 var(--mono)}
+.tile span{font-size:12px;color:var(--muted)}
+.bar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 34px;gap:10px;align-items:center;margin:7px 0;font-size:13px}
+.bar .t{height:10px;background:var(--bg);border-radius:3px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.bar .n{text-align:right;font-family:var(--mono)}
+.bar span.l{overflow-wrap:anywhere}
+table.pt{width:100%;border-collapse:collapse;font-size:13px}
+table.pt th{font:500 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:4px 0}
+table.pt td{padding:7px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+table.pt td:nth-child(n+2),table.pt th:nth-child(n+2){text-align:right;font-family:var(--mono);padding-left:10px}
+.chart{width:100%;height:auto;display:block}
+.chart text{font:10px var(--mono);fill:var(--muted)}
+.chart .b1{fill:var(--accent)}.chart .b2{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1}
+.chart line{stroke:var(--line)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+select.year{min-height:36px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:0 10px;font-size:14px}
+
+/* entry sheet */
+.sheet{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.sheet[hidden]{display:none}
+.sheet .bar-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--surface)}
+.sheet .bar-top h2{margin:0;font-size:16px}
+.sheet .scroll{flex:1;overflow-y:auto;padding:14px max(16px,env(safe-area-inset-left,0px)) 24px;-webkit-overflow-scrolling:touch}
+.sheet .foot{display:flex;gap:8px;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
+.sheet .foot .btn{flex:1}
+.fld{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;min-width:0}
+.fld>label,.fld>.lab{font:500 11px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+.in{width:100%;min-height:46px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 12px;font-size:16px}
+textarea.in{min-height:84px;resize:vertical}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
+.seg button{min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 8px;font-size:14px;line-height:1.2}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:500}
+.quick{display:flex;flex-wrap:wrap;gap:6px}
+.quick button{min-height:34px;padding:0 10px;border:1px solid var(--line);background:var(--surface);border-radius:8px;font-size:13px}
+details.more{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:0 12px;margin-bottom:16px}
+details.more summary{min-height:48px;display:flex;align-items:center;font-weight:500;cursor:pointer}
+details.more[open] summary{border-bottom:1px solid var(--line);margin-bottom:14px}
+details.more .fld:last-child{margin-bottom:14px}
+.mic{min-height:30px;padding:0 10px;border:1px solid var(--line);background:var(--surface);border-radius:6px;font:500 11px var(--mono);text-transform:uppercase}
+.mic[aria-pressed="true"]{background:var(--crit);color:#fff;border-color:var(--crit)}
+.toast{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;font-size:14px;max-width:calc(100% - 32px)}
+.toast[hidden]{display:none}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.toggle input{width:22px;height:22px;accent-color:var(--accent)}
+ol.steps{margin:0;padding-left:20px}ol.steps li{margin-bottom:6px}
+.out{width:100%;min-height:120px;font:12px var(--mono);border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px}
+@media (prefers-reduced-motion:no-preference){.row,.btn,.fab{transition:background .12s}}
+</style>
+<style>html{color-scheme:light dark;-webkit-text-size-adjust:100%}body{margin:0;font-size:14px}[hidden]{display:none!important}</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top"><h1>Operative Logbook</h1><div class="sync" id="sync"><i></i><span>Local</span></div></header>
+  <main id="main"></main>
+</div>
+<button class="fab" id="fab" aria-label="Log a new case"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Log case</button>
+<nav class="tabs" id="tabs">
+  <button data-v="log"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6"/></svg>Cases</button>
+  <button data-v="stats"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Stats</button>
+  <button data-v="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>More</button>
+</nav>
+<div class="sheet" id="sheet" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<datalist id="dl-proc"></datalist><datalist id="dl-ind"></datalist><datalist id="dl-cons"></datalist><datalist id="dl-out"></datalist><datalist id="dl-hosp"></datalist>
+
+<script>
+(function(){
+"use strict";
+/* ---------- reference lists (from the Drive logbook) ---------- */
+var ROLES=["Primary operator","Primary operator – supervised","Assistant","Observer"];
+var ROLE_SHORT={"Primary operator":"Primary","Primary operator – supervised":"Primary · sup.","Assistant":"Assist","Observer":"Observe"};
+var SUPERV=["Independent","Direct supervision","Indirect supervision","Assisted throughout","Not applicable"];
+var URG=["Elective","Acute / Unplanned","Emergency"];
+var APPR=["Open","Laparoscopic","Robotic","Endoscopic","Percutaneous","Hybrid","Other"];
+var SEX=["Female","Male","Intersex / another sex","Not recorded"];
+var COMP=["None","Intraoperative","Postoperative","Both","Unknown / pending"];
+var OUTCOMES=["Discharged home same day","Discharged home next day","Admitted to ward","Admitted to HDU/ICU","Transferred","Died"];
+/* name | default approach | key-steps template */
+var PROCS=[
+["EUA (examination under anaesthesia)","Other","Examination under anaesthesia. Findings documented."],
+["Incision and drainage of abscess","Other","Incision. Drainage of pus. Loculations broken down. Wound packed."],
+["Drainage of perianal abscess","Other","EUA. Incision over fluctuance. Drainage. Probe for fistula. Packed."],
+["Chest drain insertion","Percutaneous","Site marked. Local anaesthetic. Blunt dissection. Drain inserted and secured. Placement confirmed."],
+["Wound exploration / washout / debridement","Open","Exploration. Debridement of non-viable tissue. Washout. Haemostasis."],
+["Negative-pressure wound therapy (VAC) change","Other","Dressing removed. Wound irrigated. Foam cut and placed. Seal and suction applied."],
+["Skin / subcutaneous lesion biopsy or excision","Other","Local anaesthetic. Ellipse excision. Haemostasis. Closure. Specimen to histology."],
+["Drain insertion","Percutaneous"],["Drain removal","Other"],
+["Central venous line insertion","Percutaneous","Ultrasound-guided access. Guidewire. Dilator. Line inserted and secured. Position confirmed."],
+["Diagnostic laparoscopy","Laparoscopic","Entry. Ports. Systematic four-quadrant inspection. Washout if indicated. Ports removed."],
+["Laparoscopic appendicectomy","Laparoscopic","Entry. Ports. Dissection. Mesoappendix divided. Endoloops. Appendix retrieval."],
+["Open appendicectomy","Open","Incision. Appendix delivered. Mesoappendix ligated. Base ligated and divided. Closure."],
+["Laparoscopic cholecystectomy","Laparoscopic","Entry. Ports. Critical view of safety. Cystic duct and artery clipped and divided. Gallbladder off liver bed. Retrieval."],
+["Open cholecystectomy","Open"],["Intraoperative cholangiogram","Percutaneous"],["ERCP","Endoscopic"],
+["Laparotomy","Open","Midline incision. Exploration. Pathology addressed. Washout. Fascial closure."],
+["Relaparotomy","Open"],["Damage control laparotomy","Open"],
+["Small bowel resection","Open"],["Adhesiolysis","Open"],["Laparoscopic adhesiolysis","Laparoscopic"],
+["Repair of perforated peptic ulcer","Open"],["Laparoscopic repair of perforated peptic ulcer","Laparoscopic"],
+["Right hemicolectomy","Open"],["Laparoscopic right hemicolectomy","Laparoscopic"],
+["Sigmoid colectomy","Open"],["Laparoscopic sigmoid colectomy","Laparoscopic"],
+["Anterior resection","Open"],["Hartmann's procedure","Open"],["Reversal of Hartmann's","Open"],
+["Ileostomy formation","Open"],["Colostomy formation","Open"],["Stoma reversal","Open"],["Stoma revision","Open"],
+["Total colectomy","Open"],["Subtotal colectomy","Open"],
+["Open inguinal hernia repair","Open","Incision. Sac identified and reduced. Mesh placed. Cord structures protected. Closure."],
+["Laparoscopic inguinal hernia repair (TEP/TAPP)","Laparoscopic"],
+["Femoral hernia repair","Open"],["Umbilical / paraumbilical hernia repair","Open"],
+["Incisional hernia repair","Open"],["Laparoscopic incisional hernia repair","Laparoscopic"],
+["Haemorrhoidectomy","Other"],["Banding of haemorrhoids","Other"],["Lateral internal sphincterotomy","Other"],
+["Fistulotomy","Other"],["Seton insertion","Other"],["Pilonidal sinus excision / drainage","Other"],
+["Gastroscopy (OGD)","Endoscopic"],["Colonoscopy","Endoscopic"],["Flexible sigmoidoscopy","Endoscopic"],["Proctoscopy","Other"],
+["Thyroidectomy","Open"],["Hemithyroidectomy","Open"],["Parathyroidectomy","Open"],
+["Mastectomy","Open"],["Wide local excision of breast","Open"],["Axillary node dissection","Open"],["Sentinel lymph node biopsy","Open"],
+["Splenectomy","Open"],["Laparoscopic splenectomy","Laparoscopic"],
+["Gastrectomy","Open"],["Gastrojejunostomy","Open"],["Feeding jejunostomy","Open"],["PEG insertion","Endoscopic"],
+["Whipple's procedure","Open"],["Distal pancreatectomy","Open"],["Liver resection","Open"],["Cholecystostomy","Percutaneous"],
+["Tracheostomy","Open"],["Open tracheostomy","Open"],["Percutaneous tracheostomy","Percutaneous"],
+["Excision of lipoma","Other"],["Lymph node biopsy","Open"],["Fasciotomy","Open"],["Amputation (minor)","Open"],
+["Vascular access / AV fistula","Open"],["Testicular exploration / orchidopexy","Open"],["Circumcision","Other"],["Ingrown toenail surgery","Other"]
+];
+var PROC_MAP={};PROCS.forEach(function(p){PROC_MAP[p[0].toLowerCase()]={approach:p[1],steps:p[2]||""}});
+var BASIC_FREQ=["Laparoscopic appendicectomy","Laparoscopic cholecystectomy","Incision and drainage of abscess","Open inguinal hernia repair","Laparotomy","Chest drain insertion"];
+
+/* ---------- helpers ---------- */
+function $(s,r){return (r||document).querySelector(s)}
+function h(tag,props){
+  var e=document.createElement(tag),p=props||{};
+  Object.keys(p).forEach(function(k){var v=p[k];if(v==null||v===false)return;
+    if(k==="class")e.className=v;else if(k==="text")e.textContent=v;
+    else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),v);
+    else if(k==="value")e.value=v;else e.setAttribute(k,v===true?"":v)});
+  for(var i=2;i<arguments.length;i++){var kids=[].concat(arguments[i]);
+    kids.forEach(function(c){if(c==null||c===false)return;e.append(c&&c.nodeType?c:document.createTextNode(c))})}
+  return e;
+}
+function uid(){return "c"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function todayISO(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function parseISO(s){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||"");return m?new Date(+m[1],+m[2]-1,+m[3]):null}
+var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var MONL=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var toastT;function toast(msg){var t=$("#toast");t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},2800)}
+
+/* ---------- state + storage ---------- */
+var cases=lsGet("opl.cases.v1",[]);
+var settings=Object.assign({recordId:false,hospital:"",last:{},syncUrl:"",syncToken:""},lsGet("opl.settings.v1",{}));
+var view="log",filter="all",query="",year="all";
+var col=null,profileDoc=null,syncState="local",pushed=false;
+var STANDALONE=!(window.claude&&window.claude.use),pendingDel=lsGet("opl.pdel.v1",[]),syncBusy=false,lastSync=lsGet("opl.lastsync.v1",0);
+
+function mirror(){lsSet("opl.cases.v1",cases)}
+function clean(c){var o={};Object.keys(c).forEach(function(k){if(k!=="_local"&&c[k]!==undefined)o[k]=c[k]});return o}
+function saveSettings(){lsSet("opl.settings.v1",settings);if(profileDoc){profileDoc.set(settings).catch(function(){})}}
+function saveCase(c){
+  c.updated=Date.now();
+  var i=cases.findIndex(function(x){return x.id===c.id});
+  if(i>=0)cases[i]=c;else cases.push(c);
+  if(!col)c._local=true;
+  mirror();render();
+  if(col){col.doc(c.id).set(clean(c)).catch(function(){c._local=true;mirror();toast("Saved on this device. Cloud sync failed.")})}
+  else if(sheetOn()){pushCase(c)}
+}
+function deleteCase(id){
+  cases=cases.filter(function(x){return x.id!==id});mirror();render();
+  remoteDelete([id]);
+}
+function setSync(s,label){syncState=s;var el=$("#sync");el.className="sync "+(s==="cloud"?"ok":"warn");
+  el.lastChild.textContent=label||(s==="cloud"?"Synced":"This device only")}
+
+async function initCloud(){
+  try{
+    var db=await window.claude.use("db"),user=await window.claude.use("user");
+    var id=user?await user.id():null;
+    if(!db||!id){setSync("local");return}
+    profileDoc=db.doc("data/users/"+id+"/profile");
+    col=profileDoc.collection("cases");
+    try{var s=await profileDoc.get();if(s.exists){var d=s.data()||{};settings=Object.assign(settings,d,{last:Object.assign({},settings.last,d.last||{})});lsSet("opl.settings.v1",settings);fillLists()}}catch(e){}
+    col.onSnapshot(function(snap){
+      if(snap.metadata.fromCache&&snap.empty)return;
+      var remote=snap.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});
+      var ids={};remote.forEach(function(r){ids[r.id]=1});
+      var pending=cases.filter(function(c){return c._local&&!ids[c.id]});
+      cases=remote.concat(pending);mirror();setSync("cloud");render();
+      if(pending.length&&!pushed){pushed=true;pending.forEach(function(c){col.doc(c.id).set(clean(c)).then(function(){delete c._local;mirror()}).catch(function(){})})}
+    },function(){setSync("local")});
+  }catch(e){setSync("local")}
+}
+
+/* ---------- derived lists ---------- */
+function uniqueSorted(key){var m={};cases.forEach(function(c){var v=(c[key]||"").trim();if(v)m[v]=(m[v]||0)+1});
+  return Object.keys(m).sort(function(a,b){return m[b]-m[a]||a.localeCompare(b)})}
+function fillList(id,vals){var dl=$("#"+id);dl.textContent="";vals.forEach(function(v){dl.append(h("option",{value:v}))})}
+function fillLists(){
+  var used=uniqueSorted("procedure");
+  var all=used.concat(PROCS.map(function(p){return p[0]}).filter(function(n){return used.indexOf(n)<0}));
+  fillList("dl-proc",all);fillList("dl-ind",uniqueSorted("indication"));fillList("dl-cons",uniqueSorted("consultant"));
+  fillList("dl-out",uniqueSorted("outcome").concat(OUTCOMES.filter(function(o){return uniqueSorted("outcome").indexOf(o)<0})));
+  fillList("dl-hosp",uniqueSorted("hospital"));
+}
+function isOperator(c){return c.role===ROLES[0]||c.role===ROLES[1]}
+function hasComp(c){return c.complication==="Intraoperative"||c.complication==="Postoperative"||c.complication==="Both"}
+function isAcute(c){return c.urgency==="Acute / Unplanned"||c.urgency==="Emergency"}
+
+/* ---------- case list ---------- */
+function renderLog(root){
+  var tools=h("div",{class:"tools"},
+    h("input",{class:"search",id:"search",type:"search",placeholder:"Search procedure, diagnosis, consultant",value:query,"aria-label":"Search cases",oninput:function(e){query=e.target.value;renderList()}}),
+    h("div",{class:"filters",id:"filters"},
+      [["all","All"],["operator","Operator"],["acute","Acute"],["comp","Complications"],["notes","Needs reflection"]].map(function(f){
+        return h("button",{class:"f","aria-pressed":String(filter===f[0]),onclick:function(){filter=f[0];renderLog(root)}},f[1])})));
+  root.append(tools,h("div",{id:"list"}));
+  renderList();
+}
+function matches(c){
+  if(filter==="operator"&&!isOperator(c))return false;
+  if(filter==="acute"&&!isAcute(c))return false;
+  if(filter==="comp"&&!(hasComp(c)||c.complication==="Unknown / pending"))return false;
+  if(filter==="notes"&&(c.reflection||"").trim())return false;
+  if(query){var q=query.toLowerCase();var hay=[c.procedure,c.indication,c.consultant,c.others,c.notes,c.outcome,c.hospital].join(" ").toLowerCase();if(hay.indexOf(q)<0)return false}
+  return true;
+}
+function renderList(){
+  var box=$("#list");if(!box)return;box.textContent="";
+  if(!cases.length){
+    box.append(h("div",{class:"empty"},h("h2",{text:"No cases logged yet"}),
+      h("p",{text:"Tap Log case after theatre. Procedure, date and role are enough, and the rest can wait. Moving from the Drive logbook? Import its CSV under More."}),
+      h("div",{class:"btnrow"},h("button",{class:"btn primary",onclick:function(){openForm(null)}},"Log first case"),
+        h("button",{class:"btn",onclick:loadExamples},"Load example cases"))));return}
+  var list=cases.filter(matches).sort(function(a,b){return (b.date||"").localeCompare(a.date||"")||(b.updated||0)-(a.updated||0)});
+  if(!list.length){box.append(h("div",{class:"empty"},h("h2",{text:"No matches"}),h("p",{text:"Nothing fits this search or filter."})));return}
+  var cur="",wrap=null;
+  list.forEach(function(c){
+    var d=parseISO(c.date),key=d?d.getFullYear()+"-"+d.getMonth():"none";
+    if(key!==cur){cur=key;var n=list.filter(function(x){var xd=parseISO(x.date);return (xd?xd.getFullYear()+"-"+xd.getMonth():"none")===key}).length;
+      box.append(h("div",{class:"month"},h("span",{text:d?MONL[d.getMonth()]+" "+d.getFullYear():"No date"}),h("span",{text:n+(n===1?" case":" cases")})));
+      wrap=h("div",{class:"list"});box.append(wrap)}
+    var sub=[c.indication,c.consultant].filter(Boolean).join(" · ");
+    wrap.append(h("button",{class:"row",onclick:function(){openForm(c)}},
+      h("div",{class:"dt"},h("b",{text:d?String(d.getDate()).padStart(2,"0"):"--"}),h("span",{text:d?MON[d.getMonth()]:""})),
+      h("div",{style:"min-width:0"},h("h3",{text:c.procedure||"Untitled procedure"}),sub?h("p",{text:sub}):null,
+        h("div",{class:"tags"},
+          c.role?h("span",{class:"tag role",text:ROLE_SHORT[c.role]||c.role}):null,
+          c.approach?h("span",{class:"tag",text:c.approach}):null,
+          isAcute(c)?h("span",{class:"tag warn",text:c.urgency==="Emergency"?"Emergency":"Acute"}):null,
+          hasComp(c)?h("span",{class:"tag warn",text:"Complication"}):null,
+          c.complication==="Unknown / pending"?h("span",{class:"tag warn",text:"Outcome pending"}):null,
+          c.example?h("span",{class:"tag ex",text:"Example"}):null))));
+  });
+}
+
+/* ---------- entry sheet ---------- */
+function chips(options,value,onPick,labels){
+  var wrap=h("div",{class:"seg",role:"group"});
+  function set(v){[].forEach.call(wrap.children,function(b){b.setAttribute("aria-pressed",String(b.dataset.v===v))})}
+  options.forEach(function(o){wrap.append(h("button",{type:"button","data-v":o,"aria-pressed":String(o===value),onclick:function(){
+    var cur=[].some.call(wrap.children,function(b){return b.dataset.v===o&&b.getAttribute("aria-pressed")==="true"});
+    var next=cur?"":o;set(next);onPick(next)}},(labels&&labels[o])||o))});
+  wrap.set=set;return wrap;
+}
+var dictation=null,dictTarget=null;
+function micBtn(ta){
+  if(!dictation)return null;
+  var b=h("button",{type:"button",class:"mic","aria-pressed":"false",onclick:function(){
+    if(b.getAttribute("aria-pressed")==="true"){dictation.stop().catch(function(){});return}
+    dictTarget=ta;dictation.start().catch(function(){});}},"Dictate");
+  b._ta=ta;return b;
+}
+function openForm(existing,prefill){
+  var isNew=!existing;
+  var last=settings.last||{};
+  var f=existing?Object.assign({},existing):Object.assign({id:uid(),date:todayISO(),urgency:"",role:last.role||ROLES[1],supervision:last.supervision||"",
+      consultant:last.consultant||"",hospital:last.hospital||settings.hospital||"",complication:"None",approach:""},prefill||{});
+  var touchedApproach=!!f.approach,autoSteps=!f.steps;
+  var sheet=$("#sheet");sheet.textContent="";sheet.hidden=false;document.body.style.overflow="hidden";
+  fillLists();
+
+  var proc=h("input",{class:"in",id:"f-proc",list:"dl-proc",placeholder:"Search or type a procedure",autocomplete:"off",autocapitalize:"sentences",value:f.procedure||""});
+  var freq=uniqueSorted("procedure").slice(0,6);if(freq.length<4)freq=freq.concat(BASIC_FREQ.filter(function(n){return freq.indexOf(n)<0})).slice(0,6);
+  var quick=h("div",{class:"quick"},freq.map(function(n){return h("button",{type:"button",onclick:function(){proc.value=n;f.procedure=n;applyProc(true)}},n)}));
+  var apprChips=chips(APPR,f.approach,function(v){f.approach=v;touchedApproach=true});
+  var steps=h("textarea",{class:"in",id:"f-steps",rows:"3",placeholder:"e.g. Entry. Ports. Dissection. Retrieval.",value:f.steps||""});
+  function applyProc(fromChip){
+    f.procedure=proc.value.trim();
+    var d=PROC_MAP[f.procedure.toLowerCase()];
+    if(d){
+      if(!touchedApproach||fromChip){if(d.approach){f.approach=d.approach;apprChips.set(d.approach)}}
+      if(d.steps&&(autoSteps||!steps.value.trim())){steps.value=d.steps;f.steps=d.steps;autoSteps=true}
+    }
+  }
+  proc.addEventListener("change",function(){applyProc(false)});
+  steps.addEventListener("input",function(){autoSteps=false;f.steps=steps.value});
+
+  var date=h("input",{class:"in",id:"f-date",type:"date",value:f.date||todayISO(),onchange:function(e){f.date=e.target.value}});
+  var urg=chips(URG,f.urgency,function(v){f.urgency=v},{"Acute / Unplanned":"Acute"});
+  var role=chips(ROLES,f.role,function(v){f.role=v},ROLE_SHORT);
+  var cons=h("input",{class:"in",id:"f-cons",list:"dl-cons",placeholder:"Consultant surgeon",autocomplete:"off",value:f.consultant||"",oninput:function(e){f.consultant=e.target.value}});
+  var sup=h("select",{class:"in",id:"f-sup",onchange:function(e){f.supervision=e.target.value}},h("option",{value:""},"Not set"),SUPERV.map(function(s){return h("option",{value:s,selected:s===f.supervision},s)}));
+  var ind=h("input",{class:"in",id:"f-ind",list:"dl-ind",placeholder:"Indication / diagnosis",autocomplete:"off",value:f.indication||"",oninput:function(e){f.indication=e.target.value}});
+  var age=h("input",{class:"in",id:"f-age",type:"number",inputmode:"numeric",min:"0",max:"120",placeholder:"Years",value:f.age||"",oninput:function(e){f.age=e.target.value}});
+  var sex=chips(SEX,f.sex,function(v){f.sex=v},{"Intersex / another sex":"Other","Not recorded":"N/R"});
+  var comp=chips(COMP,f.complication,function(v){f.complication=v||"None"},{"Unknown / pending":"Pending"});
+  var outc=h("input",{class:"in",id:"f-out",list:"dl-out",placeholder:"Outcome / disposition",autocomplete:"off",value:f.outcome||"",oninput:function(e){f.outcome=e.target.value}});
+  var notes=h("textarea",{class:"in",id:"f-notes",value:f.notes||"",oninput:function(e){f.notes=e.target.value}});
+  var refl=h("textarea",{class:"in",id:"f-refl",value:f.reflection||"",oninput:function(e){f.reflection=e.target.value}});
+  var others=h("input",{class:"in",id:"f-oth",placeholder:"Registrar, fellow, assistant",value:f.others||"",oninput:function(e){f.others=e.target.value}});
+  var hosp=h("input",{class:"in",id:"f-hosp",list:"dl-hosp",placeholder:"Hospital / rotation",value:f.hospital||"",oninput:function(e){f.hospital=e.target.value}});
+  var evid=h("input",{class:"in",id:"f-ev",type:"url",placeholder:"https://",value:f.evidence||"",oninput:function(e){f.evidence=e.target.value}});
+  var pid=settings.recordId?h("div",{class:"fld"},h("label",{for:"f-pid"},"Patient ID (optional)"),
+    h("input",{class:"in",id:"f-pid",autocomplete:"off",autocapitalize:"characters",value:f.patientId||"",oninput:function(e){f.patientId=e.target.value}}),
+    h("div",{class:"small",text:"Identifiable. Follow your hospital's policy."})):null;
+  var mics=[micBtn(notes),micBtn(refl)];
+
+  function persist(){
+    applyProc(false);
+    f.procedure=(proc.value||"").trim();
+    if(!f.procedure){proc.focus();toast("Add the procedure first");return false}
+    if(!f.date){f.date=todayISO()}
+    f.age=(""+(f.age||"")).trim();
+    settings.last={role:f.role,supervision:f.supervision,consultant:f.consultant};
+    if(f.hospital)settings.last.hospital=f.hospital;
+    saveSettings();
+    var out=Object.assign({},f);if(isNew)delete out.example;
+    saveCase(out);return true;
+  }
+  function close(){sheet.hidden=true;sheet.textContent="";document.body.style.overflow="";dictTarget=null;if(dictation)dictation.stop().catch(function(){})}
+
+  var delBtn=null;
+  if(!isNew){delBtn=h("button",{type:"button",class:"btn danger",onclick:function(){
+    if(delBtn.classList.contains("armed")){deleteCase(f.id);close();toast("Case deleted")}
+    else{delBtn.classList.add("armed");delBtn.textContent="Tap again to delete";setTimeout(function(){if(delBtn){delBtn.classList.remove("armed");delBtn.textContent="Delete"}},3500)}}},"Delete")}
+
+  sheet.append(
+    h("div",{class:"bar-top"},h("button",{class:"btn sm",type:"button",onclick:close},"Close"),h("h2",{text:isNew?"Log a case":"Edit case"}),
+      isNew?h("span",{style:"width:60px"}):h("button",{class:"btn sm",type:"button",onclick:function(){var p=Object.assign({},f);close();openForm(null,{procedure:p.procedure,approach:p.approach,urgency:p.urgency,role:p.role,supervision:p.supervision,consultant:p.consultant,hospital:p.hospital,indication:p.indication,steps:p.steps,date:p.date})}},"Duplicate")),
+    h("div",{class:"scroll"},
+      h("div",{class:"fld"},h("label",{for:"f-proc"},"Operation / procedure"),proc,quick),
+      h("div",{class:"fld"},h("label",{for:"f-date"},"Date"),date),
+      h("div",{class:"fld"},h("div",{class:"lab"},"Urgency"),urg),
+      h("div",{class:"fld"},h("div",{class:"lab"},"Your role"),role),
+      h("div",{class:"fld"},h("div",{class:"lab"},"Approach"),apprChips),
+      h("div",{class:"two"},h("div",{class:"fld"},h("label",{for:"f-cons"},"Consultant"),cons),h("div",{class:"fld"},h("label",{for:"f-sup"},"Supervision"),sup)),
+      h("div",{class:"fld"},h("label",{for:"f-ind"},"Indication / diagnosis"),ind),
+      h("div",{class:"two"},h("div",{class:"fld"},h("label",{for:"f-age"},"Patient age"),age),h("div",{class:"fld"},h("div",{class:"lab"},"Sex"),sex)),
+      h("details",{class:"more"},h("summary",{text:"More details"}),
+        h("div",{class:"fld"},h("div",{class:"lab"},"Complication"),comp),
+        h("div",{class:"fld"},h("label",{for:"f-out"},"Outcome / disposition"),outc),
+        h("div",{class:"fld"},h("label",{for:"f-steps"},"Key steps performed"),steps),
+        h("div",{class:"fld"},h("label",{for:"f-notes"},h("span",{text:"Notes"}),mics[0]),notes),
+        h("div",{class:"fld"},h("label",{for:"f-refl"},h("span",{text:"Reflection / learning points"}),mics[1]),refl),
+        h("div",{class:"fld"},h("label",{for:"f-oth"},"Other surgeons"),others),
+        h("div",{class:"fld"},h("label",{for:"f-hosp"},"Hospital / rotation"),hosp),
+        pid,
+        h("div",{class:"fld"},h("label",{for:"f-ev"},"Evidence link"),evid))),
+    h("div",{class:"foot"},delBtn,
+      isNew?h("button",{class:"btn",type:"button",onclick:function(){var keep=Object.assign({},f);if(persist()){toast("Saved. Ready for the next case");openForm(null,{date:keep.date,hospital:keep.hospital,consultant:keep.consultant,role:keep.role,supervision:keep.supervision})}}},"Save + next"):null,
+      h("button",{class:"btn primary",type:"button",onclick:function(){if(persist()){close();toast(isNew?"Case saved":"Changes saved")}}},"Save")));
+  sheet.querySelector(".scroll").scrollTop=0;
+  if(isNew&&!prefill)setTimeout(function(){proc.focus()},60);
+}
+
+/* ---------- stats ---------- */
+function bars(counts,total){
+  var keys=Object.keys(counts).filter(function(k){return counts[k]>0}).sort(function(a,b){return counts[b]-counts[a]});
+  if(!keys.length)return h("p",{class:"small",text:"No data yet."});
+  var max=Math.max.apply(null,keys.map(function(k){return counts[k]}));
+  return h("div",{},keys.map(function(k){return h("div",{class:"bar"},h("span",{class:"l",text:k}),h("div",{class:"t"},h("i",{style:"width:"+Math.round(counts[k]/max*100)+"%"})),h("span",{class:"n",text:String(counts[k])}))}));
+}
+function monthChart(list){
+  var now=new Date(),months=[];
+  for(var i=11;i>=0;i--){var d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push({y:d.getFullYear(),m:d.getMonth(),op:0,as:0})}
+  list.forEach(function(c){var d=parseISO(c.date);if(!d)return;months.forEach(function(mo){if(mo.y===d.getFullYear()&&mo.m===d.getMonth()){if(isOperator(c))mo.op++;else mo.as++}})});
+  var max=Math.max(4,Math.max.apply(null,months.map(function(m){return m.op+m.as})));
+  var W=340,H=150,pl=8,pb=20,pt=14,bw=(W-pl*2)/12,ch=H-pb-pt,s="";
+  s+='<line x1="'+pl+'" x2="'+(W-pl)+'" y1="'+(H-pb)+'" y2="'+(H-pb)+'"/>';
+  months.forEach(function(mo,i){
+    var x=pl+i*bw+4,w=bw-8,hOp=mo.op/max*ch,hAs=mo.as/max*ch,yb=H-pb;
+    if(mo.op)s+='<rect class="b1" x="'+x+'" y="'+(yb-hOp)+'" width="'+w+'" height="'+hOp+'" rx="2"/>';
+    if(mo.as)s+='<rect class="b2" x="'+x+'" y="'+(yb-hOp-hAs)+'" width="'+w+'" height="'+hAs+'" rx="2"/>';
+    var tot=mo.op+mo.as;if(tot)s+='<text x="'+(x+w/2)+'" y="'+(yb-hOp-hAs-3)+'" text-anchor="middle">'+tot+'</text>';
+    s+='<text x="'+(x+w/2)+'" y="'+(H-6)+'" text-anchor="middle">'+MON[mo.m][0]+'</text>';
+  });
+  var wrap=h("div");wrap.innerHTML='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Cases per month, last 12 months">'+s+'</svg>';
+  wrap.append(h("div",{class:"legend"},h("span",{},h("i",{style:"background:var(--accent)"}),"Operator"),h("span",{},h("i",{style:"background:var(--accent-soft);border:1px solid var(--accent)"}),"Assistant / observer")));
+  return wrap;
+}
+function renderStats(root){
+  var years=Object.keys(cases.reduce(function(m,c){var d=parseISO(c.date);if(d)m[d.getFullYear()]=1;return m},{})).sort().reverse();
+  if(year!=="all"&&years.indexOf(year)<0)year="all";
+  var list=cases.filter(function(c){var d=parseISO(c.date);return year==="all"||(d&&String(d.getFullYear())===year)});
+  var sel=h("select",{class:"year",id:"year","aria-label":"Year",onchange:function(e){year=e.target.value;render()}},h("option",{value:"all",selected:year==="all"},"All years"),years.map(function(y){return h("option",{value:y,selected:y===year},y)}));
+  root.append(h("div",{style:"display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"},h("div",{class:"small",text:"Logbook summary"}),sel));
+  if(!list.length){root.append(h("div",{class:"empty"},h("h2",{text:"Nothing to summarise yet"}),h("p",{text:"Totals, role mix and procedure counts appear here after you log cases."})));return}
+  var n=list.length,op=list.filter(isOperator).length,ind=list.filter(function(c){return c.role===ROLES[0]}).length,acute=list.filter(isAcute).length,comp=list.filter(hasComp).length,pend=list.filter(function(c){return c.complication==="Unknown / pending"}).length;
+  root.append(h("div",{class:"tiles"},
+    h("div",{class:"tile"},h("b",{text:String(n)}),h("span",{text:"Total cases"})),
+    h("div",{class:"tile"},h("b",{text:String(op)}),h("span",{text:"As operator ("+Math.round(op/n*100)+"%)"})),
+    h("div",{class:"tile"},h("b",{text:String(acute)}),h("span",{text:"Acute / emergency"})),
+    h("div",{class:"tile"},h("b",{text:String(comp)}),h("span",{text:"Complications recorded"+(pend?" · "+pend+" pending":"")}))));
+  root.append(h("div",{class:"card"},h("h2",{text:"Cases per month"}),monthChart(list)));
+  var r={},u={},a={},p={};
+  list.forEach(function(c){r[c.role||"Unspecified"]=(r[c.role||"Unspecified"]||0)+1;u[c.urgency||"Not set"]=(u[c.urgency||"Not set"]||0)+1;a[c.approach||"Not set"]=(a[c.approach||"Not set"]||0)+1;
+    var k=c.procedure||"Untitled";p[k]=p[k]||{t:0,o:0};p[k].t++;if(isOperator(c))p[k].o++});
+  root.append(h("div",{class:"card"},h("h2",{text:"Your role"}),bars(r,n),h("p",{class:"small",text:ind+" fully primary, "+(op-ind)+" primary with supervision."})));
+  root.append(h("div",{class:"card"},h("h2",{text:"Urgency"}),bars(u,n)),h("div",{class:"card"},h("h2",{text:"Approach"}),bars(a,n)));
+  var rows=Object.keys(p).sort(function(x,y){return p[y].t-p[x].t||x.localeCompare(y)});
+  root.append(h("div",{class:"card"},h("h2",{text:"Procedures"}),
+    h("table",{class:"pt"},h("thead",{},h("tr",{},h("th",{text:"Procedure"}),h("th",{text:"Total"}),h("th",{text:"Operator"}))),
+      h("tbody",{},rows.map(function(k){return h("tr",{},h("td",{text:k}),h("td",{text:String(p[k].t)}),h("td",{text:String(p[k].o)}))})))));
+}
+
+/* ---------- CSV ---------- */
+var COLS=[["date","Date"],["procedure","Operation / Procedure"],["patientId","NHI / Local ID (optional)"],["age","Patient age"],["sex","Sex"],["indication","Indication / Diagnosis"],["urgency","Urgency"],["approach","Approach / Technique"],["role","Your role"],["supervision","Supervision level"],["consultant","Consultant surgeon"],["others","Other surgeons"],["notes","Notes"],["steps","Key steps performed"],["complication","Complication"],["outcome","Outcome / Disposition"],["reflection","Reflection / Learning points"],["evidence","Evidence link"],["hospital","Hospital"]];
+function dmy(iso){var d=parseISO(iso);return d?d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear():""}
+function esc(v){v=v==null?"":String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function toCSV(){
+  var rows=[COLS.map(function(c){return esc(c[1])}).join(",")];
+  cases.slice().sort(function(a,b){return (a.date||"").localeCompare(b.date||"")}).forEach(function(c){
+    rows.push(COLS.map(function(k){var v=k[0]==="date"?dmy(c.date):c[k[0]];if(k[0]==="patientId"&&!settings.recordId)v="";return esc(v)}).join(","))});
+  return rows.join("\r\n");
+}
+function parseCSV(t){
+  var rows=[],row=[],cur="",q=false;t=t.replace(/^﻿/,"");
+  for(var i=0;i<t.length;i++){var ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}
+    else if(ch==='"')q=true;else if(ch===","){row.push(cur);cur=""}
+    else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;row.push(cur);cur="";if(row.some(function(x){return x.trim()}))rows.push(row);row=[]}
+    else cur+=ch}
+  row.push(cur);if(row.some(function(x){return x.trim()}))rows.push(row);return rows;
+}
+function toISO(s){s=(s||"").trim();var m;
+  if((m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s)))return m[1]+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[3]).padStart(2,"0");
+  if((m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/.exec(s))){var y=+m[3];if(y<100)y+=2000;return y+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[1]).padStart(2,"0")}
+  return ""}
+function importCSV(text){
+  var rows=parseCSV(text);if(rows.length<2){toast("No rows found in that file");return}
+  var head=rows[0].map(function(x){return x.trim().toLowerCase()});
+  var map={};COLS.forEach(function(c){
+    var want=c[1].toLowerCase(),i=head.indexOf(want);
+    if(i<0)i=head.findIndex(function(hh){return hh&&(hh.indexOf(want)===0||want.indexOf(hh)===0)});
+    if(i<0&&c[0]==="patientId")i=head.findIndex(function(hh){return hh==="nhi"||hh.indexOf("nhi")===0});
+    if(i>=0)map[c[0]]=i});
+  if(map.procedure==null){toast("Could not find an Operation / Procedure column");return}
+  var seen={};cases.forEach(function(c){seen[[c.date,c.procedure,c.indication,c.age].join("|")]=1});
+  var added=0;
+  rows.slice(1).forEach(function(r){
+    var c={id:uid()};Object.keys(map).forEach(function(k){c[k]=(r[map[k]]||"").trim()});
+    c.date=toISO(c.date);if(!c.procedure&&!c.indication)return;if(!c.procedure)return;
+    if(!settings.recordId)delete c.patientId;
+    if(c.others==="-")c.others="";
+    if(!c.complication)c.complication="None";
+    var key=[c.date,c.procedure,c.indication,c.age].join("|");if(seen[key])return;seen[key]=1;
+    c.updated=Date.now();if(!col)c._local=true;cases.push(c);added++;
+    if(col)col.doc(c.id).set(clean(c)).catch(function(){c._local=true});
+  });
+  mirror();render();if(added&&sheetOn())syncAll();toast(added?("Imported "+added+(added===1?" case":" cases")):"Nothing new to import");
+}
+async function exportCSV(box){
+  var csv="﻿"+toCSV(),name="operative-logbook-"+todayISO()+".csv";
+  try{var dl=await window.claude.use("downloads");if(!dl)throw 0;await dl.save({filename:name,data:csv});toast("Export ready");return}catch(e){}
+  box.textContent="";var ta=h("textarea",{class:"out",readonly:true});ta.value=csv;
+  box.append(h("p",{class:"small",text:"Direct download is not available here. Copy this and paste it into Google Sheets or a text file."}),ta,
+    h("div",{class:"btnrow",style:"margin-top:8px"},h("button",{class:"btn sm",onclick:function(){ta.select();try{navigator.clipboard.writeText(csv).then(function(){toast("Copied")},function(){document.execCommand&&document.execCommand("copy")})}catch(e){}}},"Copy CSV")));
+}
+
+/* ---------- Google Sheet sync (stand-alone copy only) ---------- */
+function sheetOn(){return STANDALONE&&!col&&!!settings.syncUrl&&!!settings.syncToken}
+function sheetGet(){return fetch(settings.syncUrl+(settings.syncUrl.indexOf("?")<0?"?":"&")+"token="+encodeURIComponent(settings.syncToken)+"&t="+Date.now()).then(function(r){return r.json()})}
+function sheetPost(body){body.token=settings.syncToken;return fetch(settings.syncUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)}).then(function(r){return r.json()})}
+function checkRes(r){if(!r||r.error)throw new Error((r&&r.error)||"bad response");return r}
+function pushCase(c){
+  return sheetPost({op:"upsert",cases:[clean(c)]}).then(checkRes).then(function(){delete c._local;mirror();setSync("cloud")})
+    .catch(function(){c._local=true;mirror();setSync("local","Sync pending")});
+}
+function remoteDelete(ids){
+  if(col){ids.forEach(function(id){col.doc(id).delete().catch(function(){})})}
+  else if(sheetOn()){sheetPost({op:"delete",ids:ids}).then(checkRes).catch(function(){ids.forEach(function(id){pendingDel.push(id)});lsSet("opl.pdel.v1",pendingDel)})}
+}
+async function syncAll(manual){
+  if(!sheetOn()||syncBusy)return;syncBusy=true;setSync("local","Syncing…");
+  try{
+    var remote=checkRes(await sheetGet()).cases||[];
+    var dels=pendingDel.slice();
+    if(dels.length){checkRes(await sheetPost({op:"delete",ids:dels}));pendingDel=[];lsSet("opl.pdel.v1",pendingDel);remote=remote.filter(function(x){return dels.indexOf(x.id)<0})}
+    var local={};cases.forEach(function(c){local[c.id]=c});var rid={};
+    remote.forEach(function(x){
+      rid[x.id]=1;x.updated=Number(x.updated)||0;if(x.example==="true")x.example=true;else delete x.example;
+      var l=local[x.id];
+      if(!l){cases.push(x)}
+      else if(!l._local&&x.updated>(l.updated||0)){Object.keys(l).forEach(function(k){delete l[k]});Object.assign(l,x)}
+    });
+    var up=cases.filter(function(c){return c._local||!rid[c.id]});
+    for(var i=0;i<up.length;i+=25){checkRes(await sheetPost({op:"upsert",cases:up.slice(i,i+25).map(clean)}))}
+    up.forEach(function(c){delete c._local});
+    mirror();lastSync=Date.now();lsSet("opl.lastsync.v1",lastSync);setSync("cloud");render();
+    if(manual)toast("Synced with your Google Sheet");
+  }catch(e){setSync("local","Not synced");if(manual)toast("Sync failed. Check the web app URL and secret word.")}
+  finally{syncBusy=false}
+}
+function sheetCard(){
+  var url=h("input",{class:"in",id:"s-url",placeholder:"https://script.google.com/macros/s/…/exec",autocomplete:"off",autocapitalize:"off",autocorrect:"off",value:settings.syncUrl||""});
+  var tok=h("input",{class:"in",id:"s-tok",placeholder:"The secret word from your script",autocomplete:"off",autocapitalize:"off",autocorrect:"off",value:settings.syncToken||""});
+  var when=lastSync?new Date(lastSync).toLocaleString("en-NZ",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
+  return h("div",{class:"card"},h("h2",{text:"Google Sheet sync"}),
+    h("p",{text:sheetOn()?(syncState==="cloud"?"Connected. Each case is saved to your Google Sheet as you log it."+(when?" Last synced "+when+".":""):"Connected, but not synced yet. Cases stay on this phone until the sheet answers."):"Not connected. Cases stay on this phone only."}),
+    h("div",{class:"fld"},h("label",{for:"s-url"},"Web app URL"),url),
+    h("div",{class:"fld"},h("label",{for:"s-tok"},"Secret word"),tok),
+    h("div",{class:"btnrow"},
+      h("button",{class:"btn primary",onclick:function(){settings.syncUrl=url.value.trim();settings.syncToken=tok.value.trim();saveSettings();if(!sheetOn()){toast("Enter both the URL and the secret word");return}syncAll(true)}},"Save and sync"),
+      sheetOn()?h("button",{class:"btn",onclick:function(){syncAll(true)}},"Sync now"):null,
+      sheetOn()?h("button",{class:"btn",onclick:function(){settings.syncUrl="";settings.syncToken="";saveSettings();render();toast("Disconnected. Cases stay on this phone.")}},"Disconnect"):null),
+    h("p",{class:"small",style:"margin-top:10px",text:"Anyone with both the URL and the secret word can read and change the sheet. Keep them private."}));
+}
+
+/* ---------- more ---------- */
+function loadExamples(){
+  var now=new Date();function ago(n){var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+  var ex=[
+    [2,"Laparoscopic appendicectomy","Acute uncomplicated appendicitis","Acute / Unplanned","Laparoscopic",ROLES[1],"Direct supervision","Consultant A","26","Female"],
+    [4,"Incision and drainage of abscess","Right axillary abscess","Acute / Unplanned","Other",ROLES[0],"Independent","Consultant B","29","Male"],
+    [9,"Laparoscopic cholecystectomy","Symptomatic gallstones","Elective","Laparoscopic",ROLES[1],"Direct supervision","Consultant A","52","Female"],
+    [16,"Open inguinal hernia repair","Right inguinal hernia","Elective","Open",ROLES[0],"Indirect supervision","Consultant C","61","Male"],
+    [24,"Laparotomy","Small bowel obstruction","Emergency","Open",ROLES[2],"Assisted throughout","Consultant B","74","Female"],
+    [41,"Chest drain insertion","Traumatic pneumothorax","Emergency","Percutaneous",ROLES[0],"Indirect supervision","Consultant C","33","Male"]];
+  ex.forEach(function(e,i){var c={id:uid()+i,date:ago(e[0]),procedure:e[1],indication:e[2],urgency:e[3],approach:e[4],role:e[5],supervision:e[6],consultant:e[7],age:e[8],sex:e[9],complication:"None",outcome:"Discharged home same day",example:true,updated:Date.now()};
+    if(!col)c._local=true;cases.push(c);if(col)col.doc(c.id).set(clean(c)).catch(function(){c._local=true})});
+  mirror();render();if(sheetOn())syncAll();toast("Example cases added. Remove them under More.");
+}
+function renderMore(root){
+  var out=h("div");
+  var fileIn=h("input",{type:"file",accept:".csv,text/csv",id:"csvfile",hidden:true,onchange:function(e){var fl=e.target.files[0];if(!fl)return;var rd=new FileReader();rd.onload=function(){importCSV(String(rd.result))};rd.readAsText(fl);e.target.value=""}});
+  var hosp=h("input",{class:"in",id:"s-hosp",list:"dl-hosp",placeholder:"e.g. your current hospital",value:settings.hospital||"",onchange:function(e){settings.hospital=e.target.value.trim();saveSettings();toast("Saved")}});
+  var exN=cases.filter(function(c){return c.example}).length;
+  root.append(
+    h("div",{class:"card"},h("h2",{text:"Data"}),
+      h("p",{text:cases.length+(cases.length===1?" case":" cases")+" logged. "+(STANDALONE?(sheetOn()?(syncState==="cloud"?"Synced to your Google Sheet.":"Waiting to sync to your Google Sheet. Cases are kept on this phone until it answers."):"Saved on this phone only. Connect a Google Sheet below to back up automatically."):(syncState==="cloud"?"Saved to your private store, so every device you sign in on sees the same logbook.":"Saved on this device only. Open the logbook while signed in to claude.ai to sync across devices."))}),
+      h("div",{class:"btnrow"},h("button",{class:"btn",onclick:function(){exportCSV(out)}},"Export CSV"),h("button",{class:"btn",onclick:function(){$("#csvfile").click()}},"Import CSV"),fileIn),
+      out,
+      h("p",{class:"small",style:"margin-top:10px",text:"Export uses the same columns as your Google Sheets logbook, so you can paste it back in. To import, use File, Download, CSV from the sheet's year tab."}),
+      exN?h("button",{class:"btn sm",onclick:function(){var ids=cases.filter(function(c){return c.example}).map(function(c){return c.id});cases=cases.filter(function(c){return !c.example});mirror();render();remoteDelete(ids);toast("Examples removed")}},"Remove "+exN+" example cases"):null),
+    h("div",{class:"card"},h("h2",{text:"Defaults"}),
+      h("div",{class:"fld"},h("label",{for:"s-hosp"},"Default hospital / rotation"),hosp),
+      h("label",{class:"toggle"},h("span",{},"Record patient ID",h("div",{class:"small",text:"Off by default. When off, IDs are never stored, and are dropped on import and export."})),
+        h("input",{type:"checkbox",checked:settings.recordId,onchange:function(e){settings.recordId=e.target.checked;saveSettings();toast(settings.recordId?"Patient ID field enabled":"Patient ID field hidden")}}))),
+    STANDALONE?sheetCard():document.createDocumentFragment(),
+    h("div",{class:"card"},h("h2",{text:"Put it on your iPhone"}),
+      h("ol",{class:"steps"},h("li",{text:"Open this page in Safari."}),h("li",{text:"Tap Share, then Add to Home Screen."}),h("li",{text:"Open it from the new icon. Your cases are backed up to your Google Sheet once you connect it under More."}))),
+    h("div",{class:"card"},h("h2",{text:"Privacy"}),
+      h("p",{class:"small",text:"Keep entries de-identified: age and sex are enough for most logbooks. Avoid names and free-text detail that could identify a patient. Follow your hospital's and college's rules for logbook data."})));
+}
+
+/* ---------- shell ---------- */
+function render(){
+  fillLists();
+  var main=$("#main");main.textContent="";
+  [].forEach.call(document.querySelectorAll("#tabs button"),function(b){if(b.dataset.v===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  $("#fab").hidden=view==="more";
+  if(view==="log")renderLog(main);else if(view==="stats")renderStats(main);else renderMore(main);
+}
+document.querySelectorAll("#tabs button").forEach(function(b){b.addEventListener("click",function(){view=b.dataset.v;render();window.scrollTo(0,0)})});
+$("#fab").addEventListener("click",function(){openForm(null)});
+setSync("local");render();
+if(STANDALONE&&sheetOn()){syncAll();document.addEventListener("visibilitychange",function(){if(!document.hidden)syncAll()})}
+
+window.claude&&window.claude.use&&(async function(){
+  try{
+    var d=await window.claude.use("dictation");
+    if(d){dictation=d;
+      d.onFinal(function(e){if(dictTarget){dictTarget.value=(dictTarget.value?dictTarget.value+" ":"")+e.text;dictTarget.dispatchEvent(new Event("input"))}});
+      d.onState(function(s){document.querySelectorAll(".mic").forEach(function(b){b.setAttribute("aria-pressed",String(s.state==="listening"))})});}
+  }catch(e){}
+  initCloud();
+})();
+})();
+</script>
+
+</body>
+</html>
