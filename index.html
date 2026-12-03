@@ -65,6 +65,16 @@ header.top h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
 .row h3{margin:0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
 .row p{margin:2px 0 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.with{margin:4px 0 0;font-size:13px;font-weight:600;color:var(--accent);overflow-wrap:anywhere}
+.dens{flex:none;min-width:44px;padding:0 10px}
+.list.compact{gap:4px}
+.list.compact .row{padding:6px 10px;gap:10px;grid-template-columns:36px minmax(0,1fr);align-items:center}
+.list.compact .dt{padding-right:8px}.list.compact .dt b{font-size:16px}.list.compact .dt span{margin-top:2px;font-size:9px}
+.list.compact .row h3{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list.compact .row p{margin-top:1px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list.compact .tags{display:none}
+.flag{display:none;font:600 10px var(--mono);color:var(--warn);margin-left:6px}
+.list.compact .flag{display:inline}
 .tag{font:500 11px var(--mono);padding:2px 7px;border-radius:5px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
 .tag.role{background:var(--accent-soft);border-color:transparent;color:var(--ink)}
 .tag.warn{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
@@ -177,6 +187,7 @@ ol.steps{margin:0;padding-left:20px}ol.steps li{margin-bottom:6px}
 /* ---------- reference lists (from the Drive logbook) ---------- */
 var ROLES=["Primary operator","Primary operator – supervised","Assistant","Observer"];
 var ROLE_SHORT={"Primary operator":"Primary","Primary operator – supervised":"Primary · sup.","Assistant":"Assist","Observer":"Observe"};
+var CPRES=["Available","In room","Scrubbed"];
 var SUPERV=["Independent","Direct supervision","Indirect supervision","Assisted throughout","Not applicable"];
 var URG=["Elective","Acute / Unplanned","Emergency"];
 var APPR=["Open","Laparoscopic","Robotic","Endoscopic","Percutaneous","Hybrid","Other"];
@@ -274,7 +285,7 @@ var toastT;function toast(msg){var t=$("#toast");t.textContent=msg;t.hidden=fals
 
 /* ---------- state + storage ---------- */
 var cases=lsGet("opl.cases.v1",[]);
-var settings=Object.assign({recordId:true,hospital:"",last:{},goals:[],syncUrl:"",syncToken:""},lsGet("opl.settings.v1",{}));
+var settings=Object.assign({recordId:true,hospital:"",last:{},goals:[],compact:false,syncUrl:"",syncToken:""},lsGet("opl.settings.v1",{}));
 if(!settings.nhiDefault){settings.recordId=true;settings.nhiDefault=true}
 if(settings.setSnap===undefined){settings.setSnap=JSON.stringify({goals:settings.goals||[],hospital:settings.hospital||"",recordId:!!settings.recordId});if((settings.goals||[]).length||settings.hospital)settings.setTs=Date.now();lsSet("opl.settings.v1",settings)}
 var NHI_RE=/^[A-Z]{3}\d{4}$|^[A-Z]{3}\d{2}[A-Z]{2}$/;
@@ -346,7 +357,7 @@ function isAcute(c){return c.urgency==="Acute / Unplanned"||c.urgency==="Emergen
 /* ---------- case list ---------- */
 function renderLog(root){
   var tools=h("div",{class:"tools"},
-    h("div",{style:"display:flex;gap:8px"},h("input",{style:"flex:1;min-width:0",class:"search",id:"search",type:"search",placeholder:"Search procedure, NHI, diagnosis, consultant",value:query,"aria-label":"Search cases",oninput:function(e){query=e.target.value;renderList()}}),h("button",{class:"btn",onclick:openPaste},"Paste case")),
+    h("div",{style:"display:flex;gap:8px"},h("input",{style:"flex:1;min-width:0",class:"search",id:"search",type:"search",placeholder:"Search procedure, NHI, diagnosis, consultant",value:query,"aria-label":"Search cases",oninput:function(e){query=e.target.value;renderList()}}),h("button",{class:"btn dens",id:"dens","aria-label":"Toggle compact rows",onclick:function(){settings.compact=!settings.compact;saveSettings();this.textContent=settings.compact?"Roomy":"Compact";renderList()}},settings.compact?"Roomy":"Compact"),h("button",{class:"btn",onclick:openPaste},"Paste case")),
     h("div",{class:"filters",id:"filters"},
       [["all","All"],["operator","Operator"],["acute","Acute"],["comp","Complications"],["follow","Follow-up"+(cases.filter(function(c){return c.followUp==="Yes"}).length?" ("+cases.filter(function(c){return c.followUp==="Yes"}).length+")":"")],["notes","Needs reflection"]].map(function(f){
         return h("button",{class:"f","aria-pressed":String(filter===f[0]),onclick:function(){filter=f[0];renderLog(root)}},f[1])})));
@@ -376,11 +387,15 @@ function renderList(){
     var d=parseISO(c.date),key=d?d.getFullYear()+"-"+d.getMonth():"none";
     if(key!==cur){cur=key;var n=list.filter(function(x){var xd=parseISO(x.date);return (xd?xd.getFullYear()+"-"+xd.getMonth():"none")===key}).length;
       box.append(h("div",{class:"month"},h("span",{text:d?MONL[d.getMonth()]+" "+d.getFullYear():"No date"}),h("span",{text:n+(n===1?" case":" cases")})));
-      wrap=h("div",{class:"list"});box.append(wrap)}
-    var sub=[c.patientId,c.indication,c.consultant].filter(Boolean).join(" · ");
+      wrap=h("div",{class:"list"+(settings.compact?" compact":"")});box.append(wrap)}
+    var sub=[c.patientId,c.indication].filter(Boolean).join(" · ");
+    var flags=[hasComp(c)?"Complication":"",c.followUp==="Yes"?"Follow-up":""].filter(Boolean).join(" · ");
+    var line=settings.compact?[sub,c.others].filter(Boolean).join(" · "):sub;
     wrap.append(h("button",{class:"row",onclick:function(){openForm(c)}},
       h("div",{class:"dt"},h("b",{text:d?String(d.getDate()).padStart(2,"0"):"--"}),h("span",{text:d?MON[d.getMonth()]:""})),
-      h("div",{style:"min-width:0"},h("h3",{text:c.procedure||"Untitled procedure"}),sub?h("p",{text:sub}):null,
+      h("div",{style:"min-width:0"},h("h3",{},h("span",{text:c.procedure||"Untitled procedure"}),flags?h("span",{class:"flag",text:"· "+flags}):null),
+        line?h("p",{text:line}):null,
+        (!settings.compact&&c.others)?h("p",{class:"with",text:"With "+c.others}):null,
         h("div",{class:"tags"},
           c.role?h("span",{class:"tag role",text:ROLE_SHORT[c.role]||c.role}):null,
           c.approach?h("span",{class:"tag",text:c.approach}):null,
@@ -413,7 +428,7 @@ function openForm(existing,prefill,opts){
   var isNew=!existing;
   var last=settings.last||{};
   var f=existing?Object.assign({},existing):Object.assign({id:uid(),date:todayISO(),urgency:"",role:last.role||ROLES[1],supervision:last.supervision||"",
-      consultant:last.consultant||"",hospital:last.hospital||settings.hospital||"",complication:"None",approach:""},prefill||{});
+      consultant:last.consultant||"",consultantStatus:last.consultantStatus||"",hospital:last.hospital||settings.hospital||"",complication:"None",approach:""},prefill||{});
   var fromNote=!!f._note;delete f._note;
   var touchedApproach=!!f.approach,autoSteps=!f.steps;
   var sheet=$("#sheet");sheet.textContent="";sheet.hidden=false;document.body.style.overflow="hidden";
@@ -457,6 +472,7 @@ function openForm(existing,prefill,opts){
   var urg=chips(URG,f.urgency,function(v){f.urgency=v},{"Acute / Unplanned":"Acute"});
   var role=chips(ROLES,f.role,function(v){f.role=v},ROLE_SHORT);
   var cons=h("input",{class:"in",id:"f-cons",list:"dl-cons",placeholder:"Consultant surgeon",autocomplete:"off",value:f.consultant||"",oninput:function(e){f.consultant=e.target.value}});
+  var cpres=h("select",{class:"in",id:"f-cp","aria-label":"Consultant presence",onchange:function(e){f.consultantStatus=e.target.value}},h("option",{value:""},"Presence"),CPRES.map(function(s){return h("option",{value:s,selected:s===f.consultantStatus},s)}));
   var sup=h("select",{class:"in",id:"f-sup",onchange:function(e){f.supervision=e.target.value}},h("option",{value:""},"Not set"),SUPERV.map(function(s){return h("option",{value:s,selected:s===f.supervision},s)}));
   var ind=h("input",{class:"in",id:"f-ind",list:"dl-ind",placeholder:"Indication / diagnosis",autocomplete:"off",value:f.indication||"",oninput:function(e){f.indication=e.target.value}});
   var age=h("input",{class:"in",id:"f-age",type:"number",inputmode:"numeric",min:"0",max:"120",placeholder:"Years",value:f.age||"",oninput:function(e){f.age=e.target.value}});
@@ -483,7 +499,7 @@ function openForm(existing,prefill,opts){
     if(!f.procedure){proc.focus();toast("Add the procedure first");return false}
     if(!f.date){f.date=todayISO()}
     f.age=(""+(f.age||"")).trim();
-    settings.last={role:f.role,supervision:f.supervision,consultant:f.consultant};
+    settings.last={role:f.role,supervision:f.supervision,consultant:f.consultant,consultantStatus:f.consultantStatus};
     if(f.hospital)settings.last.hospital=f.hospital;
     saveSettings();
     var out=Object.assign({},f);if(isNew)delete out.example;
@@ -498,7 +514,7 @@ function openForm(existing,prefill,opts){
 
   sheet.append(
     h("div",{class:"bar-top"},h("button",{class:"btn sm",type:"button",onclick:function(){pasteQueue=[];close()}},"Close"),h("h2",{text:isNew?"Log a case":"Edit case"}),
-      isNew?h("span",{style:"width:60px"}):h("button",{class:"btn sm",type:"button",onclick:function(){var p=Object.assign({},f);close();openForm(null,{procedure:p.procedure,category:p.category,approach:p.approach,urgency:p.urgency,role:p.role,supervision:p.supervision,consultant:p.consultant,hospital:p.hospital,indication:p.indication,steps:p.steps,date:p.date})}},"Duplicate")),
+      isNew?h("span",{style:"width:60px"}):h("button",{class:"btn sm",type:"button",onclick:function(){var p=Object.assign({},f);close();openForm(null,{procedure:p.procedure,category:p.category,approach:p.approach,urgency:p.urgency,role:p.role,supervision:p.supervision,consultant:p.consultant,consultantStatus:p.consultantStatus,hospital:p.hospital,indication:p.indication,steps:p.steps,date:p.date})}},"Duplicate")),
     h("div",{class:"scroll"},
       fromNote?h("div",{class:"card",style:"background:var(--warn-soft);border-color:transparent;color:var(--warn)",text:"Filled from a pasted note. Check every field, especially your role, supervision and complications."}):null,
       h("div",{class:"fld"},h("label",{for:"f-proc"},"Operation / procedure"),proc,quick,browse),
@@ -508,7 +524,9 @@ function openForm(existing,prefill,opts){
       h("div",{class:"fld"},h("div",{class:"lab"},"Approach"),apprChips),
       h("div",{class:"fld"},h("div",{class:"lab"},"Laterality"),latChips),
       h("div",{class:"fld"},h("label",{for:"f-cat"},"Category"),catSel),
-      h("div",{class:"two"},h("div",{class:"fld"},h("label",{for:"f-cons"},"Consultant"),cons),h("div",{class:"fld"},h("label",{for:"f-sup"},"Supervision"),sup)),
+      h("div",{class:"two"},h("div",{class:"fld"},h("label",{for:"f-cons"},"Supervising consultant"),cons),h("div",{class:"fld"},h("label",{for:"f-cp"},"Consultant is"),cpres)),
+      h("div",{class:"fld"},h("label",{for:"f-sup"},"Supervision"),sup),
+      h("div",{class:"fld"},h("label",{for:"f-oth"},"Other surgeons"),others),
       h("div",{class:"fld"},h("label",{for:"f-ind"},"Indication / diagnosis"),ind),
       h("div",{class:"fld"},h("label",{class:"toggle",for:"f-fu",style:"text-transform:none;letter-spacing:0;font:inherit;color:inherit"},h("span",{},"Follow-up needed",h("div",{class:"small",text:"Histology, results or review to check later"})),fuBox),fuWrap),
       h("div",{class:"two"},h("div",{class:"fld"},h("label",{for:"f-age"},"Patient age"),age),h("div",{class:"fld"},h("label",{for:"f-time"},"Operation time"),optime)),
@@ -520,11 +538,10 @@ function openForm(existing,prefill,opts){
         h("div",{class:"fld"},h("label",{for:"f-notes"},h("span",{text:"Notes"}),mics[0]),notes),
         h("div",{class:"fld"},h("label",{for:"f-refl"},h("span",{text:"Learning points"}),mics[1]),refl,
           h("label",{class:"toggle",for:"f-pin",style:"text-transform:none;letter-spacing:0;font:inherit;color:inherit"},h("span",{text:"Remember this learning point"}),pinBox)),
-        h("div",{class:"fld"},h("label",{for:"f-oth"},"Other surgeons"),others),
         h("div",{class:"fld"},h("label",{for:"f-hosp"},"Hospital / rotation"),hosp),
         h("div",{class:"fld"},h("label",{for:"f-ev"},"Evidence link"),evid))),
     h("div",{class:"foot"},delBtn,
-      isNew?h("button",{class:"btn",type:"button",onclick:function(){var keep=Object.assign({},f);if(persist()){toast("Saved. Ready for the next case");openForm(null,pasteQueue.length?pasteQueue.shift():{date:keep.date,hospital:keep.hospital,consultant:keep.consultant,role:keep.role,supervision:keep.supervision})}}},"Save + next"):null,
+      isNew?h("button",{class:"btn",type:"button",onclick:function(){var keep=Object.assign({},f);if(persist()){toast("Saved. Ready for the next case");openForm(null,pasteQueue.length?pasteQueue.shift():{date:keep.date,hospital:keep.hospital,consultant:keep.consultant,consultantStatus:keep.consultantStatus,role:keep.role,supervision:keep.supervision})}}},"Save + next"):null,
       h("button",{class:"btn primary",type:"button",onclick:function(){if(persist()){close();if(pasteQueue.length){var nx=pasteQueue.shift();openForm(null,nx);toast("Saved. Next case from your paste ("+(pasteQueue.length+1)+" left)")}else{toast(isNew?"Case saved":"Changes saved")}}}},"Save")));
   sheet.querySelector(".scroll").scrollTop=0;
   if(isNew&&!prefill)setTimeout(function(){proc.focus()},60);
@@ -553,7 +570,7 @@ function fromPasted(o){
     age:(g("age").match(/\d+/)||[""])[0],sex:normSex(g("sex")),indication:g("indication"),
     urgency:normUrg(g("urgency")),approach:normApproach(g("approach"))||d.approach||"",
     category:pickFrom(CATS,g("category"))||categoryFor(proc),laterality:normLat(g("laterality")),
-    role:normRole(g("role")),supervision:normSup(g("supervision")),consultant:g("consultant"),others:g("others"),
+    role:normRole(g("role")),supervision:normSup(g("supervision")),consultant:g("consultant"),consultantStatus:pickFrom(g("consultantStatus")||g("consultant presence"),CPRES),others:g("others"),
     opTime:(g("opTime").match(/\d+/)||[""])[0],complication:normComp(g("complication")),outcome:g("outcome"),
     steps:g("steps"),notes:g("notes"),reflection:g("reflection"),
     followUp:/^(y|yes|true)/i.test(g("followUp"))?"Yes":"",followUpNote:g("followUpNote"),
@@ -784,7 +801,7 @@ function renderStats(root){
 }
 
 /* ---------- CSV ---------- */
-var COLS=[["date","Date"],["procedure","Operation / Procedure"],["patientId","NHI"],["age","Age"],["sex","Sex"],["category","Category"],["indication","Indication / Diagnosis"],["laterality","Laterality"],["urgency","Urgency"],["approach","Approach / Technique"],["role","Your role"],["supervision","Supervision level"],["opTime","Operation time (min)"],["consultant","Consultant surgeon"],["others","Other surgeons"],["complication","Complication"],["outcome","Outcome / Disposition"],["followUp","Follow-up"],["followUpNote","Follow-up note"],["steps","Key steps performed"],["notes","Notes"],["reflection","Reflection / Learning points"],["pin","Remember"],["evidence","Evidence link"],["hospital","Hospital"]];
+var COLS=[["date","Date"],["procedure","Operation / Procedure"],["patientId","NHI"],["age","Age"],["sex","Sex"],["category","Category"],["indication","Indication / Diagnosis"],["laterality","Laterality"],["urgency","Urgency"],["approach","Approach / Technique"],["role","Your role"],["supervision","Supervision level"],["opTime","Operation time (min)"],["consultant","Consultant surgeon"],["consultantStatus","Consultant presence"],["others","Other surgeons"],["complication","Complication"],["outcome","Outcome / Disposition"],["followUp","Follow-up"],["followUpNote","Follow-up note"],["steps","Key steps performed"],["notes","Notes"],["reflection","Reflection / Learning points"],["pin","Remember"],["evidence","Evidence link"],["hospital","Hospital"]];
 function dmy(iso){var d=parseISO(iso);return d?d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear():""}
 function esc(v){v=v==null?"":String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function toCSV(){
