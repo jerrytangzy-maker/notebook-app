@@ -390,12 +390,13 @@ function renderList(){
       wrap=h("div",{class:"list"+(settings.compact?" compact":"")});box.append(wrap)}
     var sub=[c.patientId,c.indication].filter(Boolean).join(" · ");
     var flags=[hasComp(c)?"Complication":"",c.followUp==="Yes"?"Follow-up":""].filter(Boolean).join(" · ");
-    var line=settings.compact?[sub,c.others].filter(Boolean).join(" · "):sub;
+    var withL=[c.others,(c.consultantStatus==="Scrubbed"&&c.consultant)?c.consultant+" (consultant, scrubbed)":""].filter(Boolean).join(" · ");
+    var line=settings.compact?[sub,withL].filter(Boolean).join(" · "):sub;
     wrap.append(h("button",{class:"row",onclick:function(){openForm(c)}},
       h("div",{class:"dt"},h("b",{text:d?String(d.getDate()).padStart(2,"0"):"--"}),h("span",{text:d?MON[d.getMonth()]:""})),
       h("div",{style:"min-width:0"},h("h3",{},h("span",{text:c.procedure||"Untitled procedure"}),flags?h("span",{class:"flag",text:"· "+flags}):null),
         line?h("p",{text:line}):null,
-        (!settings.compact&&c.others)?h("p",{class:"with",text:"With "+c.others}):null,
+        (!settings.compact&&withL)?h("p",{class:"with",text:"With "+withL}):null,
         h("div",{class:"tags"},
           c.role?h("span",{class:"tag role",text:ROLE_SHORT[c.role]||c.role}):null,
           c.approach?h("span",{class:"tag",text:c.approach}):null,
