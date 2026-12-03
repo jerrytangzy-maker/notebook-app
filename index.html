@@ -473,7 +473,7 @@ function openForm(existing,prefill,opts){
   var urg=chips(URG,f.urgency,function(v){f.urgency=v},{"Acute / Unplanned":"Acute"});
   var role=chips(ROLES,f.role,function(v){f.role=v},ROLE_SHORT);
   var cons=h("input",{class:"in",id:"f-cons",list:"dl-cons",placeholder:"Consultant surgeon",autocomplete:"off",value:f.consultant||"",oninput:function(e){f.consultant=e.target.value}});
-  var cpres=h("select",{class:"in",id:"f-cp","aria-label":"Consultant presence",onchange:function(e){f.consultantStatus=e.target.value}},h("option",{value:""},"Presence"),CPRES.map(function(s){return h("option",{value:s,selected:s===f.consultantStatus},s)}));
+  var cpres=chips(CPRES,f.consultantStatus,function(v){f.consultantStatus=v});
   var sup=h("select",{class:"in",id:"f-sup",onchange:function(e){f.supervision=e.target.value}},h("option",{value:""},"Not set"),SUPERV.map(function(s){return h("option",{value:s,selected:s===f.supervision},s)}));
   var ind=h("input",{class:"in",id:"f-ind",list:"dl-ind",placeholder:"Indication / diagnosis",autocomplete:"off",value:f.indication||"",oninput:function(e){f.indication=e.target.value}});
   var age=h("input",{class:"in",id:"f-age",type:"number",inputmode:"numeric",min:"0",max:"120",placeholder:"Years",value:f.age||"",oninput:function(e){f.age=e.target.value}});
@@ -525,7 +525,8 @@ function openForm(existing,prefill,opts){
       h("div",{class:"fld"},h("div",{class:"lab"},"Approach"),apprChips),
       h("div",{class:"fld"},h("div",{class:"lab"},"Laterality"),latChips),
       h("div",{class:"fld"},h("label",{for:"f-cat"},"Category"),catSel),
-      h("div",{class:"two"},h("div",{class:"fld"},h("label",{for:"f-cons"},"Supervising consultant"),cons),h("div",{class:"fld"},h("label",{for:"f-cp"},"Consultant is"),cpres)),
+      h("div",{class:"fld"},h("label",{for:"f-cons"},"Supervising consultant"),cons),
+      h("div",{class:"fld"},h("div",{class:"lab"},"Consultant presence"),cpres),
       h("div",{class:"fld"},h("label",{for:"f-sup"},"Supervision"),sup),
       h("div",{class:"fld"},h("label",{for:"f-oth"},"Other surgeons"),others),
       h("div",{class:"fld"},h("label",{for:"f-ind"},"Indication / diagnosis"),ind),
@@ -881,7 +882,7 @@ async function syncAll(manual){
       rid[x.id]=1;x.updated=Number(x.updated)||0;if(x.example==="true")x.example=true;else delete x.example;
       var l=local[x.id];
       if(!l){cases.push(x)}
-      else if(!l._local&&x.updated>(l.updated||0)){Object.keys(l).forEach(function(k){delete l[k]});Object.assign(l,x)}
+      else if(!l._local&&x.updated>(l.updated||0)){var keep={};Object.keys(l).forEach(function(k){if(k[0]!=="_"&&x[k]===undefined&&l[k]!==""&&l[k]!=null)keep[k]=l[k];delete l[k]});Object.assign(l,x,keep);if(Object.keys(keep).length)l._local=true}
     });
     var up=cases.filter(function(c){return c._local||!rid[c.id]});
     for(var i=0;i<up.length;i+=25){checkRes(await sheetPost({op:"upsert",cases:up.slice(i,i+25).map(clean)}))}
