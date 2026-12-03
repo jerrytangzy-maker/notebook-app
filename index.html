@@ -330,7 +330,7 @@ function isAcute(c){return c.urgency==="Acute / Unplanned"||c.urgency==="Emergen
 /* ---------- case list ---------- */
 function renderLog(root){
   var tools=h("div",{class:"tools"},
-    h("input",{class:"search",id:"search",type:"search",placeholder:"Search procedure, NHI, diagnosis, consultant",value:query,"aria-label":"Search cases",oninput:function(e){query=e.target.value;renderList()}}),
+    h("div",{style:"display:flex;gap:8px"},h("input",{style:"flex:1;min-width:0",class:"search",id:"search",type:"search",placeholder:"Search procedure, NHI, diagnosis, consultant",value:query,"aria-label":"Search cases",oninput:function(e){query=e.target.value;renderList()}}),h("button",{class:"btn",onclick:openPaste},"Paste case")),
     h("div",{class:"filters",id:"filters"},
       [["all","All"],["operator","Operator"],["acute","Acute"],["comp","Complications"],["follow","Follow-up"+(cases.filter(function(c){return c.followUp==="Yes"}).length?" ("+cases.filter(function(c){return c.followUp==="Yes"}).length+")":"")],["notes","Needs reflection"]].map(function(f){
         return h("button",{class:"f","aria-pressed":String(filter===f[0]),onclick:function(){filter=f[0];renderLog(root)}},f[1])})));
@@ -398,6 +398,7 @@ function openForm(existing,prefill){
   var last=settings.last||{};
   var f=existing?Object.assign({},existing):Object.assign({id:uid(),date:todayISO(),urgency:"",role:last.role||ROLES[1],supervision:last.supervision||"",
       consultant:last.consultant||"",hospital:last.hospital||settings.hospital||"",complication:"None",approach:""},prefill||{});
+  var fromNote=!!f._note;delete f._note;
   var touchedApproach=!!f.approach,autoSteps=!f.steps;
   var sheet=$("#sheet");sheet.textContent="";sheet.hidden=false;document.body.style.overflow="hidden";
   fillLists();
@@ -479,9 +480,10 @@ function openForm(existing,prefill){
     else{delBtn.classList.add("armed");delBtn.textContent="Tap again to delete";setTimeout(function(){if(delBtn){delBtn.classList.remove("armed");delBtn.textContent="Delete"}},3500)}}},"Delete")}
 
   sheet.append(
-    h("div",{class:"bar-top"},h("button",{class:"btn sm",type:"button",onclick:close},"Close"),h("h2",{text:isNew?"Log a case":"Edit case"}),
+    h("div",{class:"bar-top"},h("button",{class:"btn sm",type:"button",onclick:function(){pasteQueue=[];close()}},"Close"),h("h2",{text:isNew?"Log a case":"Edit case"}),
       isNew?h("span",{style:"width:60px"}):h("button",{class:"btn sm",type:"button",onclick:function(){var p=Object.assign({},f);close();openForm(null,{procedure:p.procedure,category:p.category,approach:p.approach,urgency:p.urgency,role:p.role,supervision:p.supervision,consultant:p.consultant,hospital:p.hospital,indication:p.indication,steps:p.steps,date:p.date})}},"Duplicate")),
     h("div",{class:"scroll"},
+      fromNote?h("div",{class:"card",style:"background:var(--warn-soft);border-color:transparent;color:var(--warn)",text:"Filled from a pasted note. Check every field, especially your role, supervision and complications."}):null,
       h("div",{class:"fld"},h("label",{for:"f-proc"},"Operation / procedure"),proc,quick,browse),
       nhi?h("div",{class:"two"},dateFld,nhi):dateFld,
       h("div",{class:"fld"},h("div",{class:"lab"},"Urgency"),urg),
@@ -504,10 +506,67 @@ function openForm(existing,prefill){
         h("div",{class:"fld"},h("label",{for:"f-hosp"},"Hospital / rotation"),hosp),
         h("div",{class:"fld"},h("label",{for:"f-ev"},"Evidence link"),evid))),
     h("div",{class:"foot"},delBtn,
-      isNew?h("button",{class:"btn",type:"button",onclick:function(){var keep=Object.assign({},f);if(persist()){toast("Saved. Ready for the next case");openForm(null,{date:keep.date,hospital:keep.hospital,consultant:keep.consultant,role:keep.role,supervision:keep.supervision})}}},"Save + next"):null,
-      h("button",{class:"btn primary",type:"button",onclick:function(){if(persist()){close();toast(isNew?"Case saved":"Changes saved")}}},"Save")));
+      isNew?h("button",{class:"btn",type:"button",onclick:function(){var keep=Object.assign({},f);if(persist()){toast("Saved. Ready for the next case");openForm(null,pasteQueue.length?pasteQueue.shift():{date:keep.date,hospital:keep.hospital,consultant:keep.consultant,role:keep.role,supervision:keep.supervision})}}},"Save + next"):null,
+      h("button",{class:"btn primary",type:"button",onclick:function(){if(persist()){close();if(pasteQueue.length){var nx=pasteQueue.shift();openForm(null,nx);toast("Saved. Next case from your paste ("+(pasteQueue.length+1)+" left)")}else{toast(isNew?"Case saved":"Changes saved")}}}},"Save")));
   sheet.querySelector(".scroll").scrollTop=0;
   if(isNew&&!prefill)setTimeout(function(){proc.focus()},60);
+}
+
+/* ---------- paste a case from Claude ---------- */
+var pasteQueue=[];
+function pickFrom(list,val){
+  var v=String(val==null?"":val).trim().toLowerCase();if(!v)return "";
+  for(var i=0;i<list.length;i++){if(list[i].toLowerCase()===v)return list[i]}
+  for(var j=0;j<list.length;j++){if(list[j].toLowerCase().indexOf(v)===0)return list[j]}
+  return "";
+}
+function normRole(v){v=String(v||"").toLowerCase();if(!v)return "";if(/observ/.test(v))return ROLES[3];if(/assist/.test(v))return ROLES[2];if(/primary|operator|main/.test(v))return /supervis/.test(v)?ROLES[1]:ROLES[0];return pickFrom(ROLES,v)}
+function normUrg(v){v=String(v||"").toLowerCase();if(!v)return "";if(/emerg/.test(v))return "Emergency";if(/acute|urgent|unplanned/.test(v))return "Acute / Unplanned";if(/elect/.test(v))return "Elective";return ""}
+function normApproach(v){v=String(v||"").toLowerCase();if(!v)return "";var m=[["lap","Laparoscopic"],["robot","Robotic"],["endosc","Endoscopic"],["percut","Percutaneous"],["hybrid","Hybrid"],["open","Open"],["other","Other"]];for(var i=0;i<m.length;i++){if(v.indexOf(m[i][0])>=0)return m[i][1]}return ""}
+function normSex(v){v=String(v||"").trim().toLowerCase();if(!v)return "";if(v==="f"||v==="female")return "Female";if(v==="m"||v==="male")return "Male";return pickFrom(SEX,v)||(/intersex|other/.test(v)?"Intersex / another sex":"")}
+function normLat(v){v=String(v||"").toLowerCase();if(!v)return "";if(/bilat/.test(v))return "Bilateral";if(/left/.test(v))return "Left";if(/right/.test(v))return "Right";if(/n\/?a|not appl|midline|none/.test(v))return "Not applicable";return ""}
+function normComp(v){v=String(v||"").toLowerCase();if(!v)return "";if(/both/.test(v))return "Both";if(/intra/.test(v))return "Intraoperative";if(/post/.test(v))return "Postoperative";if(/unknown|pending/.test(v))return "Unknown / pending";if(/^(none|nil|no)/.test(v))return "None";return ""}
+function normSup(v){v=String(v||"").toLowerCase();if(!v)return "";var m=[["indep","Independent"],["indirect","Indirect supervision"],["direct","Direct supervision"],["assist","Assisted throughout"],["not appl","Not applicable"]];for(var i=0;i<m.length;i++){if(v.indexOf(m[i][0])>=0)return m[i][1]}return ""}
+function fromPasted(o){
+  function g(k){var v=o[k];return v==null?"":String(v).trim()}
+  var proc=g("procedure"),d=PROC_MAP[proc.toLowerCase()]||{};
+  return {_note:true,id:uid(),date:toISO(g("date"))||todayISO(),procedure:proc,
+    patientId:settings.recordId?g("patientId").toUpperCase().replace(/\s/g,""):"",
+    age:(g("age").match(/\d+/)||[""])[0],sex:normSex(g("sex")),indication:g("indication"),
+    urgency:normUrg(g("urgency")),approach:normApproach(g("approach"))||d.approach||"",
+    category:pickFrom(CATS,g("category"))||categoryFor(proc),laterality:normLat(g("laterality")),
+    role:normRole(g("role")),supervision:normSup(g("supervision")),consultant:g("consultant"),others:g("others"),
+    opTime:(g("opTime").match(/\d+/)||[""])[0],complication:normComp(g("complication")),outcome:g("outcome"),
+    steps:g("steps"),notes:g("notes"),reflection:g("reflection"),
+    followUp:/^(y|yes|true)/i.test(g("followUp"))?"Yes":"",followUpNote:g("followUpNote"),
+    hospital:g("hospital")||settings.hospital||(settings.last&&settings.last.hospital)||""};
+}
+function parsePasted(text){
+  var t=String(text||""),fence=/```(?:json)?\s*([\s\S]*?)```/.exec(t);if(fence)t=fence[1];
+  var a=t.indexOf("["),o=t.indexOf("{");if(o<0)return null;
+  var arr=a>=0&&a<o,end=arr?t.lastIndexOf("]"):t.lastIndexOf("}");if(end<0)return null;
+  var data;try{data=JSON.parse(t.slice(arr?a:o,end+1))}catch(e){return null}
+  return (Array.isArray(data)?data:[data]).filter(function(x){return x&&typeof x==="object"}).map(fromPasted);
+}
+function openPaste(){
+  var sheet=$("#sheet");sheet.textContent="";sheet.hidden=false;document.body.style.overflow="hidden";
+  var ta=h("textarea",{class:"in",id:"paste-in",rows:"10",placeholder:"Paste the case text from Claude here",autocapitalize:"off",spellcheck:"false"});
+  var msg=h("p",{class:"small",style:"color:var(--crit)"});
+  function close(){sheet.hidden=true;sheet.textContent="";document.body.style.overflow=""}
+  sheet.append(
+    h("div",{class:"bar-top"},h("button",{class:"btn sm",type:"button",onclick:close},"Close"),h("h2",{text:"Paste case"}),h("span",{style:"width:60px"})),
+    h("div",{class:"scroll"},
+      h("p",{class:"small",text:"In Claude, share the operation note and ask it to log the case. Copy the block it sends back and paste it here. You can review and edit everything before saving."}),
+      h("div",{class:"fld"},ta),msg,
+      h("div",{class:"btnrow"},h("button",{class:"btn",type:"button",onclick:function(){
+        if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(function(t){ta.value=t},function(){msg.textContent="Paste is blocked here. Press and hold in the box and choose Paste."})}
+        else{msg.textContent="Press and hold in the box and choose Paste."}}},"Paste from clipboard"))),
+    h("div",{class:"foot"},h("button",{class:"btn primary",type:"button",onclick:function(){
+      var items=parsePasted(ta.value);
+      if(!items||!items.length){msg.textContent="No case found in that text. Paste the whole block Claude sent, including the curly brackets.";return}
+      close();pasteQueue=items.slice(1);openForm(null,items[0]);
+      if(items.length>1)toast(items.length+" cases found. Review each in turn.")}},"Read case")));
+  setTimeout(function(){ta.focus()},60);
 }
 
 /* ---------- stats ---------- */
