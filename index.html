@@ -50,7 +50,7 @@ header.top h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
 
 .tools{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 .search{width:100%;min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:0 12px;font-size:16px}
-.filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.filters{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:2px}
 .filters::-webkit-scrollbar{display:none}
 .f{flex:none;min-height:36px;padding:0 12px;border:1px solid var(--line);background:var(--surface);border-radius:8px;font-size:13px;color:var(--muted)}
 .f[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink);font-weight:500}
@@ -171,45 +171,35 @@ ol.steps{margin:0;padding-left:20px}ol.steps li{margin-bottom:6px}
 .row.sel{border-color:var(--accent);background:var(--accent-soft)}
 @media (min-width:620px){.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;align-items:start}}
 @media (min-width:820px) and (orientation:landscape) and (min-height:480px){
-:root{--rail:76px;--half:50vw;--gut:14px}
-body{padding-left:calc(var(--rail) + 16px);padding-bottom:40px;overflow:auto!important}
+:root{--rail:76px;--gut:14px;--pl:max(16px,env(safe-area-inset-left,0px));--rr:calc(var(--rail) + env(safe-area-inset-right,0px));--L:calc(var(--fx,50vw) - var(--pl) - var(--gut));--cols:var(--L) minmax(0,1fr)}
+html{background:linear-gradient(to left,var(--surface) 0 var(--rr),var(--line) 0 calc(var(--rr) + 1px),var(--bg) 0)}
+body{padding-left:var(--pl);padding-right:calc(var(--rr) + 16px);padding-bottom:40px;overflow:auto!important}
 .wrap{max-width:none;margin:0}
-body[data-tab="log"]:not(.sheet-open) #list{columns:2;column-gap:calc(var(--gut) * 2)}
-body[data-tab="log"]:not(.sheet-open) #list .list{display:block}
-body[data-tab="log"]:not(.sheet-open) #list .row{break-inside:avoid;margin-bottom:8px}
-body[data-tab="log"]:not(.sheet-open) #list .month{break-after:avoid}
-body[data-tab="log"]:not(.sheet-open) #list .month:first-child{margin-top:4px}
-body[data-tab="log"]:not(.sheet-open) .loghead{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(var(--gut) * 2);align-items:center}
-body[data-tab="log"]:not(.sheet-open) .sumstrip{display:flex}
-body:not(.sheet-open) #main{width:calc(2 * (var(--half) - var(--rail) - 16px));max-width:100%}
-body:not([data-tab="log"]):not(.sheet-open) #main{columns:2;column-gap:calc(var(--gut) * 2)}
-body:not([data-tab="log"]) #main>*{break-inside:avoid}
-body:not([data-tab="log"]) #main>.tools,body:not([data-tab="log"]) #main>.seg,body:not([data-tab="log"]) #main>.filters,body:not([data-tab="log"]) #main>.search,body:not([data-tab="log"]) #main>.empty,body:not([data-tab="log"]) #main>.wide,body:not([data-tab="log"]) #main>.tiles,body:not([data-tab="log"]) #main>p{column-span:all}
-body:not([data-tab="log"]) #main .card,body:not([data-tab="log"]) #main .row{break-inside:avoid}
-body.sheet-open .wrap{width:calc(var(--half) - var(--rail) - 16px - var(--gut))}
-nav.tabs{top:0;bottom:0;right:auto;left:0;width:calc(var(--rail) + env(safe-area-inset-left,0px));display:flex;flex-direction:column;justify-content:center;gap:6px;
-  padding:calc(env(safe-area-inset-top,0px) + 96px) 4px calc(12px + env(safe-area-inset-bottom,0px)) calc(4px + env(safe-area-inset-left,0px));border-top:0;border-right:1px solid var(--line)}
-nav.tabs button{min-height:60px;font-size:11px}
-.fab{right:auto;left:calc(6px + env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto;width:64px;height:68px;padding:0;border-radius:18px;flex-direction:column;justify-content:center;gap:2px;font-size:11px}
-.fab[hidden]{display:flex!important}
-.sheet{left:calc(var(--half) + var(--gut));right:0;border-left:1px solid var(--line);z-index:40}
-.sheet .bar-top,.sheet .scroll,.sheet .foot{padding-left:16px;padding-right:max(16px,env(safe-area-inset-right,0px))}
-
 .fgrid{display:block!important}
-html{background:linear-gradient(to right,var(--surface) 0 calc(var(--rail) + env(safe-area-inset-left,0px)),var(--line) 0 calc(var(--rail) + env(safe-area-inset-left,0px) + 1px),var(--bg) 0)}
-nav.tabs{bottom:auto;height:100%;min-height:100lvh}
+/* nothing open: use both halves, columns meet either side of the fold */
+body:not(.sheet-open) .loghead{display:grid;grid-template-columns:var(--cols);column-gap:calc(var(--gut) * 2);align-items:center}
+body:not(.sheet-open) .sumstrip{display:flex}
+body:not(.sheet-open) #list .list{display:grid;grid-template-columns:var(--cols);gap:8px calc(var(--gut) * 2)}
+body:not([data-tab="log"]):not(.sheet-open) #main{display:grid;grid-template-columns:var(--cols);column-gap:calc(var(--gut) * 2);align-items:start}
+body:not([data-tab="log"]):not(.sheet-open) #main>*{min-width:0}
+body:not([data-tab="log"]):not(.sheet-open) #main>:is(.tools,.seg,.filters,.search,.empty,.wide,.tiles,p,.month){grid-column:1/-1}
+/* a case open: list on the left half, case on the right half */
+body.sheet-open .wrap{width:var(--L)}
+.sheet{left:calc(var(--fx,50vw) + var(--gut));right:var(--rr);border-left:1px solid var(--line);border-right:1px solid var(--line);z-index:40}
+.sheet .bar-top,.sheet .scroll,.sheet .foot{padding-left:16px;padding-right:16px}
+/* side bar on the right */
+nav.tabs{top:0;bottom:auto;left:auto;right:0;height:100%;min-height:100lvh;width:var(--rr);display:flex;flex-direction:column;justify-content:center;gap:6px;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) calc(4px + env(safe-area-inset-right,0px)) calc(96px + env(safe-area-inset-bottom,0px)) 4px;border-top:0;border-left:1px solid var(--line)}
+nav.tabs button{min-height:60px;font-size:11px}
+.fab{left:auto;right:calc(6px + env(safe-area-inset-right,0px));top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:64px;height:68px;padding:0;border-radius:18px;flex-direction:column;justify-content:center;gap:2px;font-size:11px}
+.fab[hidden]{display:flex!important}
+.toast{left:calc(var(--fx,50vw) + (100vw - var(--fx,50vw) - var(--rr)) / 2);bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 }
 .loghead{display:block}
 .ph .big{font:500 44px/1 var(--mono);color:var(--ink)}
 .ph .stats{display:flex;gap:28px}
 .ph .stats div{display:flex;flex-direction:column;gap:6px;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
 .ph p{margin:0;max-width:30ch}
-@media (min-width:820px) and (orientation:landscape) and (min-height:480px){
-.toast{left:calc(var(--half) + var(--gut) + (100vw - var(--half) - var(--gut)) / 2);bottom:calc(24px + env(safe-area-inset-bottom,0px))}
-.fgrid{display:block!important}
-html{background:linear-gradient(to right,var(--surface) 0 calc(var(--rail) + env(safe-area-inset-left,0px)),var(--line) 0 calc(var(--rail) + env(safe-area-inset-left,0px) + 1px),var(--bg) 0)}
-nav.tabs{bottom:auto;height:100%;min-height:100lvh}
-}
 </style>
 <style>html{color-scheme:light dark;-webkit-text-size-adjust:100%}body{margin:0;font-size:14px}[hidden]{display:none!important}</style>
 </head>
@@ -1039,7 +1029,13 @@ function renderPh(){
 }
 var duoMQ=window.matchMedia("(min-width:820px) and (orientation:landscape) and (min-height:480px)"),lastNarrow=isNarrow(),lastDuo=duoMQ.matches;
 new MutationObserver(function(){document.body.classList.toggle("sheet-open",!$("#sheet").hidden)}).observe($("#sheet"),{attributes:true,attributeFilter:["hidden"]});
-function relayout(){var n=isNarrow(),d=duoMQ.matches;if(n!==lastNarrow||d!==lastDuo){lastNarrow=n;lastDuo=d;render()}}
+function setFold(){
+  var W=window.innerWidth,L=Math.max(screen.width||0,screen.height||0),fx=W/2;
+  if(L>W&&L-W<240&&L/2>W*0.4&&L/2<W*0.6)fx=L/2;
+  document.documentElement.style.setProperty("--fx",fx+"px");
+}
+setFold();
+function relayout(){setFold();var n=isNarrow(),d=duoMQ.matches;if(n!==lastNarrow||d!==lastDuo){lastNarrow=n;lastDuo=d;render();window.scrollTo(0,0)}}
 function relayoutSoon(){relayout();setTimeout(relayout,250);setTimeout(relayout,800)}
 window.addEventListener("resize",relayout);
 if(duoMQ.addEventListener)duoMQ.addEventListener("change",relayoutSoon);
@@ -1070,6 +1066,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
-<script>(function(){var B="1796468236";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
+<script>(function(){var B="1796468967";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
