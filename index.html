@@ -162,6 +162,35 @@ details.more .fld:last-child{margin-bottom:14px}
 ol.steps{margin:0;padding-left:20px}ol.steps li{margin-bottom:6px}
 .out{width:100%;min-height:120px;font:12px var(--mono);border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px}
 @media (prefers-reduced-motion:no-preference){.row,.btn,.fab{transition:background .12s}}
+/* ---- wide screens (iPhone Duo open, two columns either side of the fold) ---- */
+.fgrid{display:block}
+.ph{display:none}
+.row.sel{border-color:var(--accent);background:var(--accent-soft)}
+@media (min-width:620px){html:not(.duo-l) .fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;align-items:start}}
+html.duo-l{--rail:76px;--half:50vw;--gut:14px}
+html.duo-l body{padding-left:calc(var(--rail) + 16px);padding-bottom:40px;overflow:auto!important}
+html.duo-l .wrap{max-width:none;margin:0}
+html.duo-l body[data-tab="log"] .wrap{width:calc(var(--half) - var(--rail) - 16px - var(--gut))}
+html.duo-l body:not([data-tab="log"]):not(.sheet-open) #main{width:calc(2 * (var(--half) - var(--rail) - 16px));max-width:100%;columns:2;column-gap:calc(var(--gut) * 2)}
+html.duo-l body:not([data-tab="log"]) #main>*{break-inside:avoid}
+html.duo-l body:not([data-tab="log"]) #main>.tools,html.duo-l body:not([data-tab="log"]) #main>.seg,html.duo-l body:not([data-tab="log"]) #main>.filters,html.duo-l body:not([data-tab="log"]) #main>.search,html.duo-l body:not([data-tab="log"]) #main>.empty,html.duo-l body:not([data-tab="log"]) #main>.wide,html.duo-l body:not([data-tab="log"]) #main>.tiles,html.duo-l body:not([data-tab="log"]) #main>p{column-span:all}
+html.duo-l body:not([data-tab="log"]) #main .card,html.duo-l body:not([data-tab="log"]) #main .row{break-inside:avoid}
+html.duo-l body.sheet-open .wrap{width:calc(var(--half) - var(--rail) - 16px - var(--gut))}
+html.duo-l nav.tabs{top:0;bottom:0;right:auto;left:0;width:calc(var(--rail) + env(safe-area-inset-left,0px));display:flex;flex-direction:column;justify-content:center;gap:6px;
+  padding:calc(env(safe-area-inset-top,0px) + 96px) 4px calc(12px + env(safe-area-inset-bottom,0px)) calc(4px + env(safe-area-inset-left,0px));border-top:0;border-right:1px solid var(--line)}
+html.duo-l nav.tabs button{min-height:60px;font-size:11px}
+html.duo-l .fab{right:auto;left:calc(6px + env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto;width:64px;height:68px;padding:0;border-radius:18px;flex-direction:column;justify-content:center;gap:2px;font-size:11px}
+html.duo-l .fab[hidden]{display:flex!important}
+html.duo-l .sheet{left:calc(var(--half) + var(--gut));right:0;border-left:1px solid var(--line);z-index:40}
+html.duo-l .sheet .bar-top,html.duo-l .sheet .scroll,html.duo-l .sheet .foot{padding-left:16px;padding-right:max(16px,env(safe-area-inset-right,0px))}
+html.duo-l .ph{display:flex;position:fixed;top:0;bottom:0;right:0;left:calc(var(--half) + var(--gut));z-index:15;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;
+  padding:24px max(24px,env(safe-area-inset-right,0px)) 24px 24px;border-left:1px solid var(--line);background:var(--bg);color:var(--muted)}
+html.duo-l body:not([data-tab="log"]) .ph,html.duo-l #sheet:not([hidden])~.ph{display:none}
+.ph .big{font:500 44px/1 var(--mono);color:var(--ink)}
+.ph .stats{display:flex;gap:28px}
+.ph .stats div{display:flex;flex-direction:column;gap:6px;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.ph p{margin:0;max-width:30ch}
+html.duo-l .toast{left:calc(var(--half) + var(--gut) + (100vw - var(--half) - var(--gut)) / 2);bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 </style>
 <style>html{color-scheme:light dark;-webkit-text-size-adjust:100%}body{margin:0;font-size:14px}[hidden]{display:none!important}</style>
 </head>
@@ -180,6 +209,7 @@ ol.steps{margin:0;padding-left:20px}ol.steps li{margin-bottom:6px}
   <button data-v="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>More</button>
 </nav>
 <div class="sheet" id="sheet" hidden></div>
+<div class="ph" id="ph" aria-live="polite"></div>
 <div class="toast" id="toast" hidden></div>
 <datalist id="dl-proc"></datalist><datalist id="dl-ind"></datalist><datalist id="dl-cons"></datalist><datalist id="dl-out"></datalist><datalist id="dl-hosp"></datalist>
 
@@ -355,12 +385,16 @@ function fillLists(){
 }
 function isOperator(c){return c.role===ROLES[0]||c.role===ROLES[1]}
 function hasComp(c){return c.complication==="Intraoperative"||c.complication==="Postoperative"||c.complication==="Both"}
+var selId=null;
+function markSel(id){selId=id;document.querySelectorAll(".row").forEach(function(r){r.classList.toggle("sel",!!id&&r.dataset.id===id)})}
+function isNarrow(){return window.innerWidth<560}
+function isCompact(){var o=isNarrow()?settings.densNarrow:settings.densWide;return (o===true||o===false)?o:isNarrow()}
 function isAcute(c){return c.urgency==="Acute / Unplanned"||c.urgency==="Emergency"}
 
 /* ---------- case list ---------- */
 function renderLog(root){
   var tools=h("div",{class:"tools"},
-    h("div",{style:"display:flex;gap:8px"},h("input",{style:"flex:1;min-width:0",class:"search",id:"search",type:"search",placeholder:"Search procedure, NHI, diagnosis, consultant",value:query,"aria-label":"Search cases",oninput:function(e){query=e.target.value;renderList()}}),h("button",{class:"btn dens",id:"dens","aria-label":"Toggle compact rows",onclick:function(){settings.compact=!settings.compact;saveSettings();this.textContent=settings.compact?"Roomy":"Compact";renderList()}},settings.compact?"Roomy":"Compact"),h("button",{class:"btn",onclick:openPaste},"Paste case")),
+    h("div",{style:"display:flex;gap:8px"},h("input",{style:"flex:1;min-width:0",class:"search",id:"search",type:"search",placeholder:"Search cases",value:query,"aria-label":"Search cases",oninput:function(e){query=e.target.value;renderList()}}),h("button",{class:"btn dens",id:"dens","aria-label":"Toggle compact rows",onclick:function(){var k=isNarrow()?"densNarrow":"densWide";settings[k]=!isCompact();saveSettings();this.textContent=isCompact()?"Roomy":"Compact";renderList()}},isCompact()?"Roomy":"Compact"),h("button",{class:"btn",onclick:openPaste},"Paste case")),
     h("div",{class:"filters",id:"filters"},
       [["all","All"],["operator","Operator"],["acute","Acute"],["comp","Complications"],["follow","Follow-up"+(cases.filter(function(c){return c.followUp==="Yes"}).length?" ("+cases.filter(function(c){return c.followUp==="Yes"}).length+")":"")],["notes","Needs reflection"]].map(function(f){
         return h("button",{class:"f","aria-pressed":String(filter===f[0]),onclick:function(){filter=f[0];renderLog(root)}},f[1])})));
@@ -390,16 +424,16 @@ function renderList(){
     var d=parseISO(c.date),key=d?d.getFullYear()+"-"+d.getMonth():"none";
     if(key!==cur){cur=key;var n=list.filter(function(x){var xd=parseISO(x.date);return (xd?xd.getFullYear()+"-"+xd.getMonth():"none")===key}).length;
       box.append(h("div",{class:"month"},h("span",{text:d?MONL[d.getMonth()]+" "+d.getFullYear():"No date"}),h("span",{text:n+(n===1?" case":" cases")})));
-      wrap=h("div",{class:"list"+(settings.compact?" compact":"")});box.append(wrap)}
+      wrap=h("div",{class:"list"+(isCompact()?" compact":"")});box.append(wrap)}
     var sub=[c.patientId,c.indication].filter(Boolean).join(" · ");
     var flags=[hasComp(c)?"Complication":"",c.followUp==="Yes"?"Follow-up":""].filter(Boolean).join(" · ");
     var withL=[c.others,(c.consultantStatus==="Scrubbed"&&c.consultant)?c.consultant+" (consultant, scrubbed)":""].filter(Boolean).join(" · ");
-    var line=settings.compact?[sub,withL].filter(Boolean).join(" · "):sub;
-    wrap.append(h("button",{class:"row",onclick:function(){openForm(c)}},
+    var line=isCompact()?[sub,withL].filter(Boolean).join(" · "):sub;
+    wrap.append(h("button",{class:"row"+(c.id===selId?" sel":""),"data-id":c.id,onclick:function(){openForm(c)}},
       h("div",{class:"dt"},h("b",{text:d?String(d.getDate()).padStart(2,"0"):"--"}),h("span",{text:d?MON[d.getMonth()]:""})),
       h("div",{style:"min-width:0"},h("h3",{},h("span",{text:c.procedure||"Untitled procedure"}),flags?h("span",{class:"flag",text:"· "+flags}):null),
         line?h("p",{text:line}):null,
-        (!settings.compact&&withL)?h("p",{class:"with",text:"With "+withL}):null,
+        (!isCompact()&&withL)?h("p",{class:"with",text:"With "+withL}):null,
         h("div",{class:"tags"},
           c.role?h("span",{class:"tag role",text:ROLE_SHORT[c.role]||c.role}):null,
           c.approach?h("span",{class:"tag",text:c.approach}):null,
@@ -521,7 +555,8 @@ function openForm(existing,prefill,opts){
     var out=Object.assign({},f);if(isNew)delete out.example;
     saveCase(out);return true;
   }
-  function close(){sheet.hidden=true;sheet.textContent="";document.body.style.overflow="";dictTarget=null;if(dictation)dictation.stop().catch(function(){})}
+  function close(){sheet.hidden=true;sheet.textContent="";document.body.style.overflow="";dictTarget=null;if(dictation)dictation.stop().catch(function(){});markSel(null)}
+  markSel(isNew?null:f.id);
 
   var delBtn=null;
   if(!isNew){delBtn=h("button",{type:"button",class:"btn danger",onclick:function(){
@@ -533,6 +568,7 @@ function openForm(existing,prefill,opts){
       isNew?h("span",{style:"width:60px"}):h("button",{class:"btn sm",type:"button",onclick:function(){var p=Object.assign({},f);close();openForm(null,{procedure:p.procedure,category:p.category,approach:p.approach,urgency:p.urgency,role:p.role,supervision:p.supervision,consultant:p.consultant,consultantStatus:p.consultantStatus,hospital:p.hospital,indication:p.indication,steps:p.steps,date:p.date})}},"Duplicate")),
     h("div",{class:"scroll"},
       fromNote?h("div",{class:"card",style:"background:var(--warn-soft);border-color:transparent;color:var(--warn)",text:"Filled from a pasted note. Check every field, especially your role, supervision and complications."}):null,
+      h("div",{class:"fgrid"},h("div",{class:"fcol"},
       h("div",{class:"fld"},h("label",{for:"f-proc"},"Operation / procedure"),proc,quick,browse),
       nhi?h("div",{class:"two"},dateFld,nhi):dateFld,
       h("div",{class:"fld"},h("div",{class:"lab"},"Urgency"),urg),
@@ -540,6 +576,7 @@ function openForm(existing,prefill,opts){
       h("div",{class:"fld"},h("div",{class:"lab"},"Approach"),apprChips),
       h("div",{class:"fld"},h("div",{class:"lab"},"Laterality"),latChips),
       h("div",{class:"fld"},h("label",{for:"f-cat"},"Category"),catSel),
+      ),h("div",{class:"fcol"},
       h("div",{class:"fld"},h("label",{for:"f-cons"},"Supervising consultant"),cons),
       h("div",{class:"fld"},h("div",{class:"lab"},"Consultant presence"),cpres),
       h("div",{class:"fld"},h("label",{for:"f-sup"},"Supervision"),sup),
@@ -556,7 +593,7 @@ function openForm(existing,prefill,opts){
         h("div",{class:"fld"},h("label",{for:"f-refl"},h("span",{text:"Learning points"}),mics[1]),refl,
           h("label",{class:"toggle",for:"f-pin",style:"text-transform:none;letter-spacing:0;font:inherit;color:inherit"},h("span",{text:"Remember this learning point"}),pinBox)),
         h("div",{class:"fld"},h("label",{for:"f-hosp"},"Hospital / rotation"),hosp),
-        h("div",{class:"fld"},h("label",{for:"f-ev"},"Evidence link"),evid))),
+        h("div",{class:"fld"},h("label",{for:"f-ev"},"Evidence link"),evid))))),
     h("div",{class:"foot"},delBtn,
       isNew?h("button",{class:"btn",type:"button",onclick:function(){var keep=Object.assign({},f);if(persist()){toast("Saved. Ready for the next case");openForm(null,pasteQueue.length?pasteQueue.shift():{date:keep.date,hospital:keep.hospital,consultant:keep.consultant,consultantStatus:keep.consultantStatus,role:keep.role,supervision:keep.supervision})}}},"Save + next"):null,
       h("button",{class:"btn primary",type:"button",onclick:function(){if(persist()){close();if(pasteQueue.length){var nx=pasteQueue.shift();openForm(null,nx);toast("Saved. Next case from your paste ("+(pasteQueue.length+1)+" left)")}else{toast(isNew?"Case saved":"Changes saved")}}}},"Save")));
@@ -792,7 +829,7 @@ function renderStats(root){
   if(year!=="all"&&years.indexOf(year)<0)year="all";
   var list=cases.filter(function(c){var d=parseISO(c.date);return year==="all"||(d&&String(d.getFullYear())===year)});
   var sel=h("select",{class:"year",id:"year","aria-label":"Year",onchange:function(e){year=e.target.value;render()}},h("option",{value:"all",selected:year==="all"},"All years"),years.map(function(y){return h("option",{value:y,selected:y===year},y)}));
-  root.append(h("div",{style:"display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"},h("div",{class:"small",text:"Logbook summary"}),sel));
+  root.append(h("div",{class:"wide",style:"display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"},h("div",{class:"small",text:"Logbook summary"}),sel));
   if(!list.length){root.append(h("div",{class:"empty"},h("h2",{text:"Nothing to summarise yet"}),h("p",{text:"Totals, role mix and procedure counts appear here after you log cases."})));return}
   var n=list.length,op=list.filter(isOperator).length,ind=list.filter(function(c){return c.role===ROLES[0]}).length,acute=list.filter(isAcute).length,comp=list.filter(hasComp).length,pend=list.filter(function(c){return c.complication==="Unknown / pending"}).length;
   root.append(h("div",{class:"tiles"},
@@ -966,9 +1003,22 @@ function renderMore(root){
 }
 
 /* ---------- shell ---------- */
+function renderPh(){
+  var ph=$("#ph");if(!ph)return;ph.textContent="";
+  var now=new Date(),ym=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+  var month=cases.filter(function(c){return (c.date||"").slice(0,7)===ym}).length,fu=cases.filter(function(c){return c.followUp==="Yes"}).length;
+  ph.append(h("div",{class:"stats"},h("div",{},h("span",{class:"big",text:String(cases.length)}),"Cases"),h("div",{},h("span",{class:"big",text:String(month)}),"This month"),h("div",{},h("span",{class:"big",text:String(fu)}),"Follow-up")),
+    h("p",{text:cases.length?"Pick a case on the left to open it here.":"Your cases will open here."}),
+    h("button",{class:"btn primary",onclick:function(){openForm(null)}},"Log a case"));
+}
+var duoMQ=window.matchMedia("(min-width:820px) and (orientation:landscape) and (min-height:480px)"),lastNarrow=isNarrow();
+function applyDuo(){document.documentElement.classList.toggle("duo-l",duoMQ.matches)}
+applyDuo();
+new MutationObserver(function(){document.body.classList.toggle("sheet-open",!$("#sheet").hidden)}).observe($("#sheet"),{attributes:true,attributeFilter:["hidden"]});
+window.addEventListener("resize",function(){var was=document.documentElement.classList.contains("duo-l");applyDuo();var n=isNarrow();if(n!==lastNarrow||was!==duoMQ.matches){lastNarrow=n;render()}});
 function render(){
   fillLists();
-  var main=$("#main");main.textContent="";
+  var main=$("#main");main.textContent="";document.body.dataset.tab=view;renderPh();
   [].forEach.call(document.querySelectorAll("#tabs button"),function(b){if(b.dataset.v===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   $("#fab").hidden=view==="more";
   var nOpen=cases.filter(function(c){return c.followUp==="Yes"}).length,nb=$("#tabs [data-v=follow] .nb");nb.hidden=!nOpen;nb.textContent=String(nOpen);
@@ -991,6 +1041,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
-<script>(function(){var B="1796314312";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
+<script>(function(){var B="1796466252";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
