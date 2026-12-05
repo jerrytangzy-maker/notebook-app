@@ -330,7 +330,7 @@ if(settings.setSnap===undefined){settings.setSnap=JSON.stringify({goals:settings
 var NHI_RE=/^[A-Z]{3}\d{4}$|^[A-Z]{3}\d{2}[A-Z]{2}$/;
 var view="log",filter="all",query="",year="all";
 var col=null,profileDoc=null,syncState="local",pushed=false;
-var BUILD="6 Dec 00:49";
+var BUILD="6 Dec 00:55";
 var STANDALONE=!(window.claude&&window.claude.use),pendingDel=lsGet("opl.pdel.v1",[]),syncBusy=false,lastSync=lsGet("opl.lastsync.v1",0);
 
 function mirror(){lsSet("opl.cases.v1",cases)}
@@ -394,6 +394,7 @@ function isOperator(c){return c.role===ROLES[0]||c.role===ROLES[1]}
 function hasComp(c){return c.complication==="Intraoperative"||c.complication==="Postoperative"||c.complication==="Both"}
 var selId=null;
 function markSel(id){selId=id;document.querySelectorAll(".row").forEach(function(r){r.classList.toggle("sel",!!id&&r.dataset.id===id)})}
+function ptName(c){var l=(c.lastName||"").trim(),f=(c.firstName||"").trim();if(!l&&!f)return "";return l?l.toUpperCase()+(f?", "+f:""):f}
 function isNarrow(){return window.innerWidth<560}
 function isCompact(){var o=isNarrow()?settings.densNarrow:settings.densWide;return (o===true||o===false)?o:isNarrow()}
 function isAcute(c){return c.urgency==="Acute / Unplanned"||c.urgency==="Emergency"}
@@ -414,7 +415,7 @@ function matches(c){
   if(filter==="comp"&&!(hasComp(c)||c.complication==="Unknown / pending"))return false;
   if(filter==="follow"&&c.followUp!=="Yes")return false;
   if(filter==="notes"&&(c.reflection||"").trim())return false;
-  if(query){var q=query.toLowerCase();var hay=[c.procedure,c.patientId,c.category,c.followUpNote,c.indication,c.consultant,c.others,c.notes,c.outcome,c.hospital].join(" ").toLowerCase();if(hay.indexOf(q)<0)return false}
+  if(query){var q=query.toLowerCase();var hay=[c.procedure,c.patientId,c.firstName,c.lastName,c.category,c.followUpNote,c.indication,c.consultant,c.others,c.notes,c.outcome,c.hospital].join(" ").toLowerCase();if(hay.indexOf(q)<0)return false}
   return true;
 }
 function renderList(){
@@ -431,7 +432,7 @@ function renderList(){
     var d=parseISO(c.date),key=d?d.getFullYear()+"-"+d.getMonth():"none";
     if(key!==cur){cur=key;var n=list.filter(function(x){var xd=parseISO(x.date);return (xd?xd.getFullYear()+"-"+xd.getMonth():"none")===key}).length;
       g={label:d?MONL[d.getMonth()]+" "+d.getFullYear():"No date",n:n,rows:[]};groups.push(g)}
-    var sub=[c.patientId,c.indication].filter(Boolean).join(" · ");
+    var sub=[ptName(c),c.patientId,c.indication].filter(Boolean).join(" · ");
     var flags=[hasComp(c)?"Complication":"",c.followUp==="Yes"?"Follow-up":""].filter(Boolean).join(" · ");
     var withL=[c.others,(c.consultantStatus==="Scrubbed"&&c.consultant)?c.consultant+" (consultant, scrubbed)":""].filter(Boolean).join(" · ");
     var line=isCompact()?[sub,withL].filter(Boolean).join(" · "):sub;
@@ -561,6 +562,10 @@ function openForm(existing,prefill,opts){
     h("input",{class:"in mono",id:"f-pid",autocomplete:"off",autocapitalize:"characters",autocorrect:"off",spellcheck:"false",maxlength:"12",placeholder:"ABC1234",value:f.patientId||"",
       oninput:function(e){var v=e.target.value.toUpperCase().replace(/\s/g,"");e.target.value=v;f.patientId=v;nhiHint.hidden=!v||NHI_RE.test(v)}}),nhiHint):null;
   var dateFld=h("div",{class:"fld"},h("label",{for:"f-date"},"Date"),date);
+  function capFirst(v){return v.replace(/(^|[\s'-])(\p{Ll})/gu,function(m,a,b){return a+b.toUpperCase()})}
+  var names=settings.recordId?h("div",{class:"two"},
+    h("div",{class:"fld"},h("label",{for:"f-fn"},"First name"),h("input",{class:"in",id:"f-fn",autocomplete:"off",autocapitalize:"words",autocorrect:"off",spellcheck:"false",placeholder:"First",value:f.firstName||"",oninput:function(e){f.firstName=e.target.value},onchange:function(e){e.target.value=capFirst(e.target.value.trim());f.firstName=e.target.value}})),
+    h("div",{class:"fld"},h("label",{for:"f-ln"},"Last name"),h("input",{class:"in",id:"f-ln",autocomplete:"off",autocapitalize:"words",autocorrect:"off",spellcheck:"false",placeholder:"Last",value:f.lastName||"",oninput:function(e){f.lastName=e.target.value},onchange:function(e){e.target.value=capFirst(e.target.value.trim());f.lastName=e.target.value}}))):null;
   var pinBox=h("input",{type:"checkbox",id:"f-pin",checked:f.pin==="Yes",onchange:function(e){f.pin=e.target.checked?"Yes":""}});
   var mics=[micBtn(notes),micBtn(refl)];
 
@@ -592,6 +597,7 @@ function openForm(existing,prefill,opts){
       h("div",{class:"fgrid"},h("div",{class:"fcol"},
       h("div",{class:"fld"},h("label",{for:"f-proc"},"Operation / procedure"),proc,quick,browse),
       nhi?h("div",{class:"two"},dateFld,nhi):dateFld,
+      names,
       h("div",{class:"fld"},h("div",{class:"lab"},"Urgency"),urg),
       h("div",{class:"fld"},h("div",{class:"lab"},"Your role"),role),
       h("div",{class:"fld"},h("div",{class:"lab"},"Approach"),apprChips),
@@ -642,6 +648,7 @@ function fromPasted(o){
   var proc=g("procedure"),d=PROC_MAP[proc.toLowerCase()]||{};
   return {_note:true,id:uid(),date:toISO(g("date"))||todayISO(),procedure:proc,
     patientId:settings.recordId?g("patientId").toUpperCase().replace(/\s/g,""):"",
+    firstName:settings.recordId?g("firstName"):"",lastName:settings.recordId?g("lastName"):"",
     age:(g("age").match(/\d+/)||[""])[0],sex:normSex(g("sex")),indication:g("indication"),
     urgency:normUrg(g("urgency")),approach:normApproach(g("approach"))||d.approach||"",
     category:pickFrom(CATS,g("category"))||categoryFor(proc),laterality:normLat(g("laterality")),
@@ -684,7 +691,7 @@ function fmtDate(iso){var d=parseISO(iso);return d?d.getDate()+" "+MON[d.getMont
 function followRow(c,isDone){
   return h("div",{class:"card"},
     h("div",{style:"font-weight:600;overflow-wrap:anywhere",text:c.procedure||"Untitled procedure"}),
-    h("div",{class:"small",text:[fmtDate(c.date),c.patientId,c.indication].filter(Boolean).join(" · ")}),
+    h("div",{class:"small",text:[fmtDate(c.date),ptName(c),c.patientId,c.indication].filter(Boolean).join(" · ")}),
     c.followUpNote?h("p",{class:"pt-text",text:c.followUpNote}):null,
     h("div",{class:"btnrow",style:"margin-top:10px"},
       h("button",{class:"btn sm primary",onclick:function(){c.followUp=isDone?"Yes":"Done";saveCase(c);toast(isDone?"Reopened":"Marked done")}},isDone?"Reopen":"Mark done"),
@@ -876,13 +883,13 @@ function renderStats(root){
 }
 
 /* ---------- CSV ---------- */
-var COLS=[["date","Date"],["procedure","Operation / Procedure"],["patientId","NHI"],["age","Age"],["sex","Sex"],["category","Category"],["indication","Indication / Diagnosis"],["laterality","Laterality"],["urgency","Urgency"],["approach","Approach / Technique"],["role","Your role"],["supervision","Supervision level"],["opTime","Operation time (min)"],["consultant","Consultant surgeon"],["consultantStatus","Consultant presence"],["others","Other surgeons"],["complication","Complication"],["outcome","Outcome / Disposition"],["followUp","Follow-up"],["followUpNote","Follow-up note"],["steps","Key steps performed"],["notes","Notes"],["reflection","Reflection / Learning points"],["pin","Remember"],["evidence","Evidence link"],["hospital","Hospital"]];
+var COLS=[["date","Date"],["procedure","Operation / Procedure"],["patientId","NHI"],["lastName","Last name"],["firstName","First name"],["age","Age"],["sex","Sex"],["category","Category"],["indication","Indication / Diagnosis"],["laterality","Laterality"],["urgency","Urgency"],["approach","Approach / Technique"],["role","Your role"],["supervision","Supervision level"],["opTime","Operation time (min)"],["consultant","Consultant surgeon"],["consultantStatus","Consultant presence"],["others","Other surgeons"],["complication","Complication"],["outcome","Outcome / Disposition"],["followUp","Follow-up"],["followUpNote","Follow-up note"],["steps","Key steps performed"],["notes","Notes"],["reflection","Reflection / Learning points"],["pin","Remember"],["evidence","Evidence link"],["hospital","Hospital"]];
 function dmy(iso){var d=parseISO(iso);return d?d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear():""}
 function esc(v){v=v==null?"":String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function toCSV(){
   var rows=[COLS.map(function(c){return esc(c[1])}).join(",")];
   cases.slice().sort(function(a,b){return (a.date||"").localeCompare(b.date||"")}).forEach(function(c){
-    rows.push(COLS.map(function(k){var v=k[0]==="date"?dmy(c.date):c[k[0]];if(k[0]==="patientId"&&!settings.recordId)v="";return esc(v)}).join(","))});
+    rows.push(COLS.map(function(k){var v=k[0]==="date"?dmy(c.date):c[k[0]];if((k[0]==="patientId"||k[0]==="firstName"||k[0]==="lastName")&&!settings.recordId)v="";return esc(v)}).join(","))});
   return rows.join("\r\n");
 }
 function parseCSV(t){
@@ -914,7 +921,7 @@ function importCSV(text){
   rows.slice(1).forEach(function(r){
     var c={id:uid()};Object.keys(map).forEach(function(k){c[k]=(r[map[k]]||"").trim()});
     c.date=toISO(c.date);if(!c.procedure&&!c.indication)return;if(!c.procedure)return;
-    if(!settings.recordId)delete c.patientId;
+    if(!settings.recordId){delete c.patientId;delete c.firstName;delete c.lastName}
     if(c.others==="-")c.others="";
     if(!c.complication)c.complication="None";
     var key=[c.date,c.procedure,c.indication,c.age].join("|");if(seen[key])return;seen[key]=1;
@@ -1014,7 +1021,7 @@ function renderMore(root){
       exN?h("button",{class:"btn sm",onclick:function(){var ids=cases.filter(function(c){return c.example}).map(function(c){return c.id});cases=cases.filter(function(c){return !c.example});mirror();render();remoteDelete(ids);toast("Examples removed")}},"Remove "+exN+" example cases"):null),
     h("div",{class:"card"},h("h2",{text:"Defaults"}),
       h("div",{class:"fld"},h("label",{for:"s-hosp"},"Default hospital / rotation"),hosp),
-      h("label",{class:"toggle"},h("span",{},"Record NHI / patient ID",h("div",{class:"small",text:"Shows the NHI field when logging. Turn off to stop storing patient IDs; they are dropped on import and export."})),
+      h("label",{class:"toggle"},h("span",{},"Record patient details",h("div",{class:"small",text:"Shows the NHI and name fields when logging. Turn off to stop storing them; they are also left out of imports and exports."})),
         h("input",{type:"checkbox",checked:settings.recordId,onchange:function(e){settings.recordId=e.target.checked;saveSettings();toast(settings.recordId?"NHI field shown":"NHI field hidden")}}))),
     STANDALONE?sheetCard():document.createDocumentFragment(),
     h("div",{class:"card"},h("h2",{text:"Put it on your iPhone"}),
@@ -1089,6 +1096,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
-<script>(function(){var B="1796471353";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
+<script>(function(){var B="1796471723";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
