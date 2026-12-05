@@ -32,6 +32,7 @@
 
 *{box-sizing:border-box}
 html,body{min-height:100%}
+body{min-height:calc(100vh + env(safe-area-inset-top,0px));min-height:calc(100lvh + env(safe-area-inset-top,0px))}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   padding-block:env(safe-area-inset-top,0px) 150px;-webkit-text-size-adjust:100%}
@@ -336,7 +337,7 @@ if(settings.setSnap===undefined){settings.setSnap=JSON.stringify({goals:settings
 var NHI_RE=/^[A-Z]{3}\d{4}$|^[A-Z]{3}\d{2}[A-Z]{2}$/;
 var view="log",filter="all",query="",year="all";
 var col=null,profileDoc=null,syncState="local",pushed=false;
-var BUILD="6 Dec 00:33";
+var BUILD="6 Dec 00:37";
 var STANDALONE=!(window.claude&&window.claude.use),pendingDel=lsGet("opl.pdel.v1",[]),syncBusy=false,lastSync=lsGet("opl.lastsync.v1",0);
 
 function mirror(){lsSet("opl.cases.v1",cases)}
@@ -1086,6 +1087,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
-<script>(function(){var B="1796470398";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
+<script>(function(){var B="1796470627";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
