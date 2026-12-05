@@ -1,0 +1,17 @@
+{
+ "name": "Operative Logbook",
+ "short_name": "Logbook",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#0b1417",
+ "theme_color": "#0b1417",
+ "icons": [
+  {
+   "src": "apple-touch-icon.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  }
+ ]
+}
