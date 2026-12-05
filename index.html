@@ -164,15 +164,25 @@ ol.steps{margin:0;padding-left:20px}ol.steps li{margin-bottom:6px}
 @media (prefers-reduced-motion:no-preference){.row,.btn,.fab{transition:background .12s}}
 /* ---- wide screens (iPhone Duo open, two columns either side of the fold) ---- */
 .fgrid{display:block}
-.ph{display:none}
+.ph{display:none!important}
+.sumstrip{display:none;justify-content:space-around;gap:12px;padding:10px 8px;color:var(--muted)}
+.sumstrip div{display:flex;flex-direction:column;align-items:center;gap:4px;font:500 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;text-align:center}
+.sumstrip .big{font:500 30px/1 var(--mono);color:var(--ink)}
 .row.sel{border-color:var(--accent);background:var(--accent-soft)}
 @media (min-width:620px){.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;align-items:start}}
 @media (min-width:820px) and (orientation:landscape) and (min-height:480px){
 :root{--rail:76px;--half:50vw;--gut:14px}
 body{padding-left:calc(var(--rail) + 16px);padding-bottom:40px;overflow:auto!important}
 .wrap{max-width:none;margin:0}
-body[data-tab="log"] .wrap{width:calc(var(--half) - var(--rail) - 16px - var(--gut))}
-body:not([data-tab="log"]):not(.sheet-open) #main{width:calc(2 * (var(--half) - var(--rail) - 16px));max-width:100%;columns:2;column-gap:calc(var(--gut) * 2)}
+body[data-tab="log"]:not(.sheet-open) #list{columns:2;column-gap:calc(var(--gut) * 2)}
+body[data-tab="log"]:not(.sheet-open) #list .list{display:block}
+body[data-tab="log"]:not(.sheet-open) #list .row{break-inside:avoid;margin-bottom:8px}
+body[data-tab="log"]:not(.sheet-open) #list .month{break-after:avoid}
+body[data-tab="log"]:not(.sheet-open) #list .month:first-child{margin-top:4px}
+body[data-tab="log"]:not(.sheet-open) .loghead{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(var(--gut) * 2);align-items:center}
+body[data-tab="log"]:not(.sheet-open) .sumstrip{display:flex}
+body:not(.sheet-open) #main{width:calc(2 * (var(--half) - var(--rail) - 16px));max-width:100%}
+body:not([data-tab="log"]):not(.sheet-open) #main{columns:2;column-gap:calc(var(--gut) * 2)}
 body:not([data-tab="log"]) #main>*{break-inside:avoid}
 body:not([data-tab="log"]) #main>.tools,body:not([data-tab="log"]) #main>.seg,body:not([data-tab="log"]) #main>.filters,body:not([data-tab="log"]) #main>.search,body:not([data-tab="log"]) #main>.empty,body:not([data-tab="log"]) #main>.wide,body:not([data-tab="log"]) #main>.tiles,body:not([data-tab="log"]) #main>p{column-span:all}
 body:not([data-tab="log"]) #main .card,body:not([data-tab="log"]) #main .row{break-inside:avoid}
@@ -184,13 +194,12 @@ nav.tabs button{min-height:60px;font-size:11px}
 .fab[hidden]{display:flex!important}
 .sheet{left:calc(var(--half) + var(--gut));right:0;border-left:1px solid var(--line);z-index:40}
 .sheet .bar-top,.sheet .scroll,.sheet .foot{padding-left:16px;padding-right:max(16px,env(safe-area-inset-right,0px))}
-.ph{display:flex;position:fixed;top:0;bottom:0;right:0;left:calc(var(--half) + var(--gut));z-index:15;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;
-  padding:24px max(24px,env(safe-area-inset-right,0px)) 24px 24px;border-left:1px solid var(--line);background:var(--bg);color:var(--muted)}
-body:not([data-tab="log"]) .ph,#sheet:not([hidden])~.ph{display:none}
+
 .fgrid{display:block!important}
 html{background:linear-gradient(to right,var(--surface) 0 calc(var(--rail) + env(safe-area-inset-left,0px)),var(--line) 0 calc(var(--rail) + env(safe-area-inset-left,0px) + 1px),var(--bg) 0)}
 nav.tabs{bottom:auto;height:100%;min-height:100lvh}
 }
+.loghead{display:block}
 .ph .big{font:500 44px/1 var(--mono);color:var(--ink)}
 .ph .stats{display:flex;gap:28px}
 .ph .stats div{display:flex;flex-direction:column;gap:6px;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
@@ -408,7 +417,7 @@ function renderLog(root){
     h("div",{class:"filters",id:"filters"},
       [["all","All"],["operator","Operator"],["acute","Acute"],["comp","Complications"],["follow","Follow-up"+(cases.filter(function(c){return c.followUp==="Yes"}).length?" ("+cases.filter(function(c){return c.followUp==="Yes"}).length+")":"")],["notes","Needs reflection"]].map(function(f){
         return h("button",{class:"f","aria-pressed":String(filter===f[0]),onclick:function(){filter=f[0];renderLog(root)}},f[1])})));
-  root.append(tools,h("div",{id:"list"}));
+  root.append(h("div",{class:"loghead"},tools,sumStrip()),h("div",{id:"list"}));
   renderList();
 }
 function matches(c){
@@ -1013,6 +1022,13 @@ function renderMore(root){
 }
 
 /* ---------- shell ---------- */
+function sumStrip(){
+  var now=new Date(),ym=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+  var month=cases.filter(function(c){return (c.date||"").slice(0,7)===ym}).length,fu=cases.filter(function(c){return c.followUp==="Yes"}).length;
+  var op=cases.filter(isOperator).length;
+  function t(n,l){return h("div",{},h("span",{class:"big",text:String(n)}),l)}
+  return h("div",{class:"sumstrip"},t(cases.length,"Cases"),t(month,"This month"),t(op,"As operator"),t(fu,"Follow-up"));
+}
 function renderPh(){
   var ph=$("#ph");if(!ph)return;ph.textContent="";
   var now=new Date(),ym=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
@@ -1054,6 +1070,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
-<script>(function(){var B="1796467160";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
+<script>(function(){var B="1796468236";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
