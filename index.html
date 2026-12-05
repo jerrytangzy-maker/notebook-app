@@ -173,9 +173,8 @@ ol.steps{margin:0;padding-left:20px}ol.steps li{margin-bottom:6px}
 .row.sel{border-color:var(--accent);background:var(--accent-soft)}
 @media (min-width:620px){.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;align-items:start}}
 @media (min-width:820px) and (orientation:landscape) and (min-height:480px){
-:root{--rail:76px;--gut:12px;--pl:max(16px,env(safe-area-inset-left,0px));--rr:max(var(--rail),env(safe-area-inset-right,0px));--L:calc(var(--fx,50vw) - var(--pl) - var(--gut));--cols:var(--L) minmax(0,1fr)}
-html{background:linear-gradient(to left,var(--surface) 0 var(--rr),var(--line) 0 calc(var(--rr) + 1px),var(--bg) 0)}
-body{padding-left:var(--pl);padding-right:calc(var(--rr) + 16px);padding-bottom:40px;overflow:auto!important}
+:root{--rail:76px;--gut:12px;--pl:max(16px,env(safe-area-inset-left,0px));--rr:max(16px,env(safe-area-inset-right,0px));--L:calc(var(--fx,50vw) - var(--pl) - var(--gut));--cols:var(--L) minmax(0,1fr)}
+body{padding-left:var(--pl);padding-right:var(--rr);overflow:auto!important}
 .wrap{max-width:none;margin:0}
 .fgrid{display:block!important}
 /* nothing open: use both halves, columns meet either side of the fold */
@@ -189,15 +188,9 @@ body:not(.sheet-open) .sumstrip{display:grid}
 body.sheet-open .cols2{display:block}
 /* a case open: list on the left half, case on the right half */
 body.sheet-open .wrap{width:var(--L)}
-.sheet{left:calc(var(--fx,50vw) + var(--gut));right:var(--rr);border-left:1px solid var(--line);border-right:1px solid var(--line);z-index:40}
-.sheet .bar-top,.sheet .scroll,.sheet .foot{padding-left:16px;padding-right:16px}
-/* side bar on the right */
-nav.tabs{top:0;bottom:auto;left:auto;right:0;height:100%;min-height:100lvh;width:var(--rr);display:flex;flex-direction:column;justify-content:center;gap:6px;
-  padding:calc(env(safe-area-inset-top,0px) + 120px) 4px calc(96px + env(safe-area-inset-bottom,0px)) 4px;border-top:0;border-left:1px solid var(--line);align-items:stretch}
-nav.tabs button{min-height:60px;font-size:11px}
-.fab{left:auto;right:calc((var(--rr) - 64px) / 2);top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:64px;height:68px;padding:0;border-radius:18px;flex-direction:column;justify-content:center;gap:2px;font-size:11px}
-.fab[hidden]{display:flex!important}
-.toast{left:calc(var(--fx,50vw) + (100vw - var(--fx,50vw) - var(--rr)) / 2);bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.sheet{left:calc(var(--fx,50vw) + var(--gut));right:0;border-left:1px solid var(--line);z-index:40}
+.sheet .bar-top,.sheet .scroll,.sheet .foot{padding-left:16px;padding-right:var(--rr)}
+.toast{left:calc(var(--fx,50vw) + (100vw - var(--fx,50vw)) / 2)}
 }
 .loghead{display:block}
 .ph .big{font:500 44px/1 var(--mono);color:var(--ink)}
@@ -337,7 +330,7 @@ if(settings.setSnap===undefined){settings.setSnap=JSON.stringify({goals:settings
 var NHI_RE=/^[A-Z]{3}\d{4}$|^[A-Z]{3}\d{2}[A-Z]{2}$/;
 var view="log",filter="all",query="",year="all";
 var col=null,profileDoc=null,syncState="local",pushed=false;
-var BUILD="6 Dec 00:44";
+var BUILD="6 Dec 00:49";
 var STANDALONE=!(window.claude&&window.claude.use),pendingDel=lsGet("opl.pdel.v1",[]),syncBusy=false,lastSync=lsGet("opl.lastsync.v1",0);
 
 function mirror(){lsSet("opl.cases.v1",cases)}
@@ -1025,9 +1018,7 @@ function renderMore(root){
         h("input",{type:"checkbox",checked:settings.recordId,onchange:function(e){settings.recordId=e.target.checked;saveSettings();toast(settings.recordId?"NHI field shown":"NHI field hidden")}}))),
     STANDALONE?sheetCard():document.createDocumentFragment(),
     h("div",{class:"card"},h("h2",{text:"Put it on your iPhone"}),
-      h("ol",{class:"steps"},h("li",{text:"Open this page in Safari."}),h("li",{text:"Tap Share, then Add to Home Screen."}),h("li",{text:"Open it from the new icon. Your cases are backed up to your Google Sheet once you connect it under More."}))),
-    h("div",{class:"card"},h("h2",{text:"Privacy"}),
-      h("p",{class:"small",text:"Use the NHI field for the ID only. Avoid patient names and free-text detail that could identify someone. Follow your hospital's and college's rules for logbook data, including where identifiable data may be stored."})));
+      h("ol",{class:"steps"},h("li",{text:"Open this page in Safari."}),h("li",{text:"Tap Share, then Add to Home Screen."}),h("li",{text:"Open it from the new icon. Your cases are backed up to your Google Sheet once you connect it under More."}))));
   var mode=(window.navigator.standalone||window.matchMedia("(display-mode: standalone)").matches)?"Home screen app":"Browser";
   root.append(h("p",{class:"small",style:"text-align:center;opacity:.7;margin:16px 0 0",text:"Version "+(BUILD.indexOf("__")===0?"artifact":BUILD)+" · "+mode+" · window "+window.innerWidth+"×"+window.innerHeight+" · screen "+screen.width+"×"+screen.height}));
 }
@@ -1098,6 +1089,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
-<script>(function(){var B="1796471068";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
+<script>(function(){var B="1796471353";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
