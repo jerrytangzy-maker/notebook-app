@@ -18,18 +18,18 @@
   --bg:#eef3f3; --surface:#ffffff; --ink:#11242b; --muted:#5a6f76; --line:#d5e0e1;
   --accent:#0a766f; --accent-ink:#ffffff; --accent-soft:#d9efec;
   --warn:#9a4a08; --warn-soft:#fbe8d6; --crit:#b3261e; --ok:#2f7d3a;
-  --as:#7a5d00; --as-soft:#fbf0c4; --ob:#2f7d3a; --ob-soft:#dff1e1; --crit-b:#c62828;
+  --as:#7a5d00; --as-soft:#fbf0c4; --ob:#2f7d3a; --ob-soft:#dff1e1; --crit-b:#c62828; --canc:#7b1fa2; --canc-soft:#f3e5f5; --canc-ink:#6a1b9a;
   --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0b1417; --surface:#122025; --ink:#e6f0f1; --muted:#8aa2a8; --line:#223338;
   --accent:#3fc1b6; --accent-ink:#04201d; --accent-soft:#153a37;
-  --warn:#f0a35e; --warn-soft:#3a2a17; --crit:#ff8a80; --ok:#7fd18a; --as:#f2d264; --as-soft:#3a3315; --ob:#8fd99a; --ob-soft:#173320; --crit-b:#d64545; color-scheme:dark}}
+  --warn:#f0a35e; --warn-soft:#3a2a17; --crit:#ff8a80; --ok:#7fd18a; --as:#f2d264; --as-soft:#3a3315; --ob:#8fd99a; --ob-soft:#173320; --crit-b:#d64545; --canc:#9c3cc4; --canc-soft:#2a1733; --canc-ink:#d7a6ee; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0b1417; --surface:#122025; --ink:#e6f0f1; --muted:#8aa2a8; --line:#223338;
   --accent:#3fc1b6; --accent-ink:#04201d; --accent-soft:#153a37;
-  --warn:#f0a35e; --warn-soft:#3a2a17; --crit:#ff8a80; --ok:#7fd18a; --as:#f2d264; --as-soft:#3a3315; --ob:#8fd99a; --ob-soft:#173320; --crit-b:#d64545; color-scheme:dark}
+  --warn:#f0a35e; --warn-soft:#3a2a17; --crit:#ff8a80; --ok:#7fd18a; --as:#f2d264; --as-soft:#3a3315; --ob:#8fd99a; --ob-soft:#173320; --crit-b:#d64545; --canc:#9c3cc4; --canc-soft:#2a1733; --canc-ink:#d7a6ee; color-scheme:dark}
 
 *{box-sizing:border-box}
 html,body{min-height:100%}
@@ -87,6 +87,8 @@ header.top h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
 .rp.o{background:var(--ob-soft);color:var(--ob);border-color:var(--ob)}
 .fl{flex:none;font:600 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--warn);background:var(--warn-soft);padding:5px 7px;border-radius:5px}
 .fl.crit{color:#fff;background:var(--crit-b)}
+.fl.canc{color:#fff;background:var(--canc)}
+.vcanc{border-color:var(--canc);background:var(--canc-soft)}.vcanc h3{color:var(--canc-ink)}
 .wp{flex:none;display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:500;font-size:14px}
 .wp i{font-style:normal;color:var(--muted);font-weight:400;font-size:12px}
 .wp small{color:var(--muted);font-size:11px;font-weight:400}
@@ -400,7 +402,7 @@ if(settings.setSnap===undefined){settings.setSnap=JSON.stringify({goals:settings
 var NHI_RE=/^[A-Z]{3}\d{4}$|^[A-Z]{3}\d{2}[A-Z]{2}$/;
 var view="log",filter="all",query="",year="all";
 var col=null,profileDoc=null,syncState="local",pushed=false;
-var BUILD="12 Dec 10:50";
+var BUILD="12 Dec 11:11";
 var STANDALONE=!(window.claude&&window.claude.use),pendingDel=lsGet("opl.pdel.v1",[]),syncBusy=false,lastSync=lsGet("opl.lastsync.v1",0);
 
 function mirror(){lsSet("opl.cases.v1",cases)}
@@ -502,7 +504,7 @@ function matches(c){
   if(filter==="comp"&&!(hasComp(c)||c.complication==="Unknown / pending"))return false;
   if(filter==="follow"&&c.followUp!=="Yes")return false;
   if(filter==="notes"&&(c.reflection||"").trim())return false;
-  if(query){var q=query.toLowerCase();var hay=[c.procedure,c.patientId,ageSex(c),c.firstName,c.lastName,c.category,c.followUpNote,c.indication,c.consultant,c.others,c.notes,c.postOpPlan,c.outcome,c.hospital].join(" ").toLowerCase();if(hay.indexOf(q)<0)return false}
+  if(query){var q=query.toLowerCase();var hay=[c.procedure,c.patientId,ageSex(c),c.firstName,c.lastName,c.category,c.followUpNote,c.indication,c.consultant,c.others,c.notes,c.postOpPlan,c.outcome,c.histology,c.cancer==="Yes"?"cancer":"",c.hospital].join(" ").toLowerCase();if(hay.indexOf(q)<0)return false}
   return true;
 }
 function markOverflow(){document.querySelectorAll(".ln").forEach(function(el){
@@ -539,6 +541,7 @@ function renderList(){
         h("div",{class:"ln l1"},
           c.role?h("span",{class:"rp "+rk,text:ROLE_SHORT[c.role]||c.role}):null,
           c.followUp==="Yes"?h("span",{class:"fl",text:"Follow-up"}):null,
+          isCancer(c)?h("span",{class:"fl canc",text:"Cancer"}):null,
           hasComp(c)?h("span",{class:"fl crit",text:"Complication"}):null,
           h("b",{class:"pn",text:c.procedure||"Untitled procedure"}),
           withP.length?h("span",{class:"wp"},h("i",{text:"with"}),withP.reduce(function(a,e,k){if(k)a.push(h("span",{class:"amp",text:"&"}));a.push(e);return a},[])):null,
@@ -581,6 +584,8 @@ function grow(el){el.style.height="auto";el.style.height=Math.min(Math.max(el.sc
 function growAll(root){root.querySelectorAll("textarea.in").forEach(function(t){if(t._g)return;t._g=1;t.addEventListener("input",function(){grow(t)});requestAnimationFrame(function(){grow(t)})});
   root.querySelectorAll("details").forEach(function(d){d.addEventListener("toggle",function(){d.querySelectorAll("textarea.in").forEach(grow)})})}
 /* ---------- long-term outcome ---------- */
+var CANCER_RE=/carcinoma|malignan|lymphoma|sarcoma|melanoma|leuk|myeloma|mesothelioma|neuroendocrine|\bnet\b|\bgist\b|\bscc\b|\bbcc\b|cancer|metasta|blastoma|\bdcis\b/i;
+function isCancer(c){return c.cancer==="Yes"}
 var LT_CHIPS=["No long-term issues","Incisional / port-site hernia","Chronic pain","Wound infection","Recurrence","Readmission","Reoperation","Stricture / leak","Bowel dysfunction","Cosmetic concern"];
 function addYearISO(iso){var d=parseISO(iso);if(!d)return "";d.setFullYear(d.getFullYear()+1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function outcomeDueISO(c){return c.outcomeDue||addYearISO(c.date)}
@@ -593,20 +598,25 @@ function openOutcome(c,opts){
   var ta=h("textarea",{class:"in grow",rows:"3",placeholder:"e.g. Incisional hernia at 8 months, repaired. Or: no issues at 1 year.",value:c.outcome||""});
   var chipsBox=h("div",{class:"quick"},LT_CHIPS.map(function(t){return h("button",{type:"button",onclick:function(){var v=ta.value.trim();ta.value=v?(v.replace(/[.;,]?$/,"")+". "+t):t;grow(ta);ta.focus()}},t)}));
   var remind=h("input",{type:"checkbox",checked:c.outcomeRemind!=="No"});
+  var canc=h("input",{type:"checkbox",checked:c.cancer==="Yes"}),cancTouched=false;canc.addEventListener("change",function(){cancTouched=true});
+  var histo=h("textarea",{class:"in grow",rows:"2",placeholder:"e.g. Acute suppurative appendicitis, no malignancy. Or: Adenocarcinoma pT3N1, margins clear.",value:c.histology||"",oninput:function(){if(!cancTouched)canc.checked=CANCER_RE.test(histo.value)&&!/no (evidence of )?(malignan|dysplasia|cancer)|negative for malignan|benign/i.test(histo.value)}});
   sheet.append(
     h("div",{class:"bar-top"},h("button",{class:"btn sm",type:"button",onclick:back},opts.fromFollow?"Skip":"Cancel"),h("h2",{text:opts.fromFollow?"Follow-up done":"Long-term outcome"}),h("span",{style:"width:60px"})),
     h("div",{class:"scroll"},
       h("div",{class:"vhead"},h("h1",{class:"vtitle",text:c.procedure||"Untitled procedure"}),h("div",{class:"vsub",text:[fmtDate(c.date),ptName(c),c.patientId,ageSex(c)].filter(Boolean).join(" · ")})),
-      opts.fromFollow?h("p",{class:"small",style:"margin:0 0 12px",text:"Anything to record about how this patient is doing? You can also leave it for the 1-year review."}):null,
+      opts.fromFollow||c.histology?h("div",{class:"fld"},h("label",{},"Histology result (optional)"),histo):null,
+      opts.fromFollow||c.histology?h("div",{class:"fld"},h("label",{class:"toggle",style:"text-transform:none;letter-spacing:0;font:inherit;color:inherit"},h("span",{},"Cancer / malignancy",h("div",{class:"small",text:"Shows a CANCER badge on the case"})),canc)):null,
+      opts.fromFollow?h("p",{class:"small",style:"margin:4px 0 12px",text:"Anything to record about how this patient is doing? You can also leave it for the 1-year review."}):null,
       h("div",{class:"fld"},h("label",{},"Long-term outcome"),ta),
       h("div",{class:"fld"},h("div",{class:"lab"},"Quick add"),chipsBox),
       early?h("div",{class:"fld"},h("label",{class:"toggle",style:"text-transform:none;letter-spacing:0;font:inherit;color:inherit"},h("span",{},"Remind me again at 1 year",h("div",{class:"small",text:"Due "+fmtDate(due)})),remind)):
         h("div",{class:"fld"},h("label",{class:"toggle",style:"text-transform:none;letter-spacing:0;font:inherit;color:inherit"},h("span",{},"Keep reminding me",h("div",{class:"small",text:"Untick to stop outcome reminders for this case"})),remind))),
     h("div",{class:"foot"},h("button",{class:"btn primary",type:"button",onclick:function(){
       var v=ta.value.trim();if(v){c.outcome=v;c.outcomeAt=todayISO()}
+      if(opts.fromFollow||c.histology){var hv=histo.value.trim();c.histology=hv;c.cancer=canc.checked?"Yes":""}
       c.outcomeRemind=remind.checked?"":"No";
       if(!early&&v)c.outcomeRemind=remind.checked?"":"No";
-      saveCase(c);toast(v?"Outcome saved":"Saved");close();openView(c)}},"Save")));
+      saveCase(c);toast(v||c.histology?"Saved":"Saved");close();openView(c)}},"Save")));
   growAll(sheet);
 }
 function normProc(p){return String(p||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}
@@ -628,12 +638,13 @@ function openView(c){
     h("div",{class:"scroll"},
       h("div",{class:"vhead"},
         h("div",{class:"vbadges"},c.role?h("span",{class:"rp "+rk,text:ROLE_SHORT[c.role]||c.role}):null,
-          c.followUp==="Yes"?h("span",{class:"fl",text:"Follow-up"}):null,hasComp(c)?h("span",{class:"fl crit",text:"Complication"}):null,
+          c.followUp==="Yes"?h("span",{class:"fl",text:"Follow-up"}):null,isCancer(c)?h("span",{class:"fl canc",text:"Cancer"}):null,hasComp(c)?h("span",{class:"fl crit",text:"Complication"}):null,
           isAcute(c)?h("span",{class:"tag warn",text:c.urgency==="Emergency"?"Emergency":"Acute"}):null,c.approach?h("span",{class:"tag",text:c.approach}):null),
         h("h1",{class:"vtitle",text:c.procedure||"Untitled procedure"}),
         h("div",{class:"vsub",text:[d?fmtDate(c.date):"",c.hospital].filter(Boolean).join(" · ")}),
         (ptName(c)||c.patientId||ageSex(c))?h("div",{class:"vpt",text:[ptName(c),c.patientId,ageSex(c)].filter(Boolean).join(" · ")}):null),
       sec("Indication",c.indication),
+      (c.histology||isCancer(c))?h("section",{class:"vsec"+(isCancer(c)?" vcanc":"")},h("h3",{text:isCancer(c)?"Histology · cancer":"Histology"}),h("div",{class:"vtext",text:c.histology||"Cancer (no details recorded)."})):null,
       fu?h("section",{class:"vsec vfu"+(c.followUp==="Done"?" done":"")},h("h3",{text:c.followUp==="Done"?"Follow-up · done":"Follow-up"}),
         c.followUpNote?h("div",{class:"vtext",text:c.followUpNote}):h("div",{class:"vtext small",text:"No note added."}),
         h("button",{class:"btn sm"+(c.followUp==="Yes"?" primary":""),type:"button",style:"margin-top:10px",onclick:function(){if(c.followUp==="Yes"){markFollowDone(c,function(){openView(c)})}else{c.followUp="Yes";saveCase(c);toast("Reopened");openView(c)}}},c.followUp==="Yes"?"Mark done":"Reopen")):null,
@@ -717,6 +728,8 @@ function openForm(existing,prefill,opts){
   var sex=chips(SEX,normSex(f.sex),function(v){f.sex=v},{"M>F":"Trans M>F","F>M":"Trans F>M"});sex.classList.add("seg5");
   var comp=chips(COMP,f.complication,function(v){f.complication=v||"None"},{"Unknown / pending":"Pending"});
   var outc=h("textarea",{class:"in grow",id:"f-out",rows:"2",placeholder:"How the patient did longer term, e.g. incisional hernia at 8 months",value:f.outcome||"",oninput:function(e){f.outcome=e.target.value;f.outcomeAt=todayISO()}});
+  var histoE=h("textarea",{class:"in grow",id:"f-histo",rows:"2",placeholder:"Histology result, if relevant",value:f.histology||"",oninput:function(e){f.histology=e.target.value}});
+  var cancE=h("input",{type:"checkbox",id:"f-canc",checked:f.cancer==="Yes",onchange:function(e){f.cancer=e.target.checked?"Yes":""}});
   var plan=h("textarea",{class:"in grow",id:"f-plan",rows:"2",placeholder:"e.g. Ward. Discharge when E+D. Finish 5 days antibiotics.",value:f.postOpPlan||"",oninput:function(e){f.postOpPlan=e.target.value}});
   var notes=h("textarea",{class:"in",id:"f-notes",value:f.notes||"",oninput:function(e){f.notes=e.target.value}});
   var refl=h("textarea",{class:"in",id:"f-refl",value:f.reflection||"",oninput:function(e){f.reflection=e.target.value}});
@@ -792,6 +805,8 @@ function openForm(existing,prefill,opts){
       h("div",{class:"fld"},h("label",{for:"f-time"},"Operation time"),optime),
       h("details",{class:"more",open:!!(opts&&opts.more)},h("summary",{text:"More details"}),
         h("div",{class:"fld"},h("div",{class:"lab"},"Complication"),comp),
+        h("div",{class:"fld"},h("label",{for:"f-histo"},"Histology"),histoE),
+        h("label",{class:"toggle",style:"margin-bottom:16px"},h("span",{},"Cancer / malignancy"),cancE),
         h("div",{class:"fld"},h("label",{for:"f-plan"},"Post-op plan"),plan),
         h("div",{class:"fld"},h("label",{for:"f-out"},"Long-term outcome"),outc),
         h("div",{class:"fld"},h("label",{for:"f-steps"},"Key steps performed"),steps),
@@ -1081,7 +1096,7 @@ function renderStats(root){
 }
 
 /* ---------- CSV ---------- */
-var COLS=[["date","Date"],["procedure","Operation / Procedure"],["patientId","NHI"],["lastName","Last name"],["firstName","First name"],["age","Age"],["sex","Sex"],["category","Category"],["indication","Indication / Diagnosis"],["laterality","Laterality"],["urgency","Urgency"],["approach","Approach / Technique"],["role","Your role"],["supervision","Supervision level"],["opTime","Operation time (min)"],["consultant","Consultant surgeon"],["consultantStatus","Consultant presence"],["others","Other surgeons"],["complication","Complication"],["postOpPlan","Post-op plan"],["outcome","Outcome / Disposition"],["outcomeAt","Outcome reviewed"],["outcomeRemind","Outcome reminder"],["followUp","Follow-up"],["followUpNote","Follow-up note"],["steps","Key steps performed"],["notes","Notes"],["reflection","Reflection / Learning points"],["pin","Remember"],["evidence","Evidence link"],["hospital","Hospital"]];
+var COLS=[["date","Date"],["procedure","Operation / Procedure"],["patientId","NHI"],["lastName","Last name"],["firstName","First name"],["age","Age"],["sex","Sex"],["category","Category"],["indication","Indication / Diagnosis"],["laterality","Laterality"],["urgency","Urgency"],["approach","Approach / Technique"],["role","Your role"],["supervision","Supervision level"],["opTime","Operation time (min)"],["consultant","Consultant surgeon"],["consultantStatus","Consultant presence"],["others","Other surgeons"],["complication","Complication"],["histology","Histology"],["cancer","Cancer"],["postOpPlan","Post-op plan"],["outcome","Outcome / Disposition"],["outcomeAt","Outcome reviewed"],["outcomeRemind","Outcome reminder"],["followUp","Follow-up"],["followUpNote","Follow-up note"],["steps","Key steps performed"],["notes","Notes"],["reflection","Reflection / Learning points"],["pin","Remember"],["evidence","Evidence link"],["hospital","Hospital"]];
 function dmy(iso){var d=parseISO(iso);return d?d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear():""}
 function esc(v){v=v==null?"":String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function toCSV(){
@@ -1296,6 +1311,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
-<script>(function(){var B="1797025800";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
+<script>(function(){var B="1797027075";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
