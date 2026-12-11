@@ -65,6 +65,27 @@ header.top h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
 .dt b{font:500 20px/1 var(--mono)}
 .dt span{font:500 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:4px}
 .row h3{margin:0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+/* one-line rows that scroll sideways when too long */
+.ln{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+.ln::-webkit-scrollbar{display:none}
+.list:not(.compact) .ln{flex-wrap:wrap;row-gap:4px;white-space:normal;overflow:visible}
+.list:not(.compact) .l1 .pn{flex:0 1 auto;overflow-wrap:anywhere}
+.list:not(.compact) .wp{flex:0 1 auto;flex-wrap:wrap;white-space:normal}
+.ln.ovf{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);padding-right:24px}
+.ln.ovf.end{-webkit-mask-image:none;mask-image:none}
+.l1{font-size:15px;min-height:24px}
+.l1 .pn{font-weight:600;flex:none}
+.l2{margin-top:3px;color:var(--muted);font-size:13px}
+.rp{flex:none;font:600 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:5px 7px;border-radius:5px;border:1px solid var(--accent)}
+.rp.p{background:var(--accent);color:var(--accent-ink)}
+.rp.ps{background:var(--accent-soft);color:var(--ink);border-color:var(--accent)}
+.rp.a,.rp.o{background:transparent;color:var(--muted);border-color:var(--line)}
+.fl{flex:none;font:600 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--warn);background:var(--warn-soft);padding:5px 7px;border-radius:5px}
+.fl.crit{color:var(--crit)}
+.wp{flex:none;display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:500;font-size:14px}
+.wp i{font-style:normal;color:var(--muted);font-weight:400;font-size:12px}
+.wp small{color:var(--muted);font-size:11px;font-weight:400}
+.wp .amp{color:var(--muted);font-weight:400}
 .row p{margin:2px 0 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .with{margin:4px 0 0;font-size:13px;font-weight:600;color:var(--accent);overflow-wrap:anywhere}
@@ -74,6 +95,7 @@ header.top h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
 .list.compact .dt{padding-right:8px}.list.compact .dt b{font-size:16px}.list.compact .dt span{margin-top:2px;font-size:9px}
 .list.compact .row h3{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .list.compact .row p{margin-top:1px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list.compact .l1{font-size:14px;gap:6px;min-height:20px}.list.compact .l2{font-size:12px;margin-top:1px}.list.compact .rp,.list.compact .fl{padding:3px 5px;font-size:9px}.list.compact .wp{font-size:13px;padding-left:8px}
 .list.compact .tags{display:none}
 .flag{display:none;font:600 10px var(--mono);color:var(--warn);margin-left:6px}
 .list.compact .flag{display:inline}
@@ -224,7 +246,8 @@ body.sheet-open .wrap{width:var(--L)}
 "use strict";
 /* ---------- reference lists (from the Drive logbook) ---------- */
 var ROLES=["Primary operator","Primary operator – supervised","Assistant","Observer"];
-var ROLE_SHORT={"Primary operator":"Primary","Primary operator – supervised":"Primary · sup.","Assistant":"Assist","Observer":"Observe"};
+var ROLE_SHORT={"Primary operator":"Primary","Primary operator – supervised":"Primary · sup","Assistant":"Assist","Observer":"Observe"};
+var ROLE_KIND={"Primary operator":"p","Primary operator – supervised":"ps","Assistant":"a","Observer":"o"};
 var CPRES=["Available","In room","Scrubbed"];
 var SUPERV=["Independent","Direct supervision","Indirect supervision","Assisted throughout","Not applicable"];
 var URG=["Elective","Acute / Unplanned","Emergency"];
@@ -330,7 +353,7 @@ if(settings.setSnap===undefined){settings.setSnap=JSON.stringify({goals:settings
 var NHI_RE=/^[A-Z]{3}\d{4}$|^[A-Z]{3}\d{2}[A-Z]{2}$/;
 var view="log",filter="all",query="",year="all";
 var col=null,profileDoc=null,syncState="local",pushed=false;
-var BUILD="6 Dec 00:55";
+var BUILD="12 Dec 07:48";
 var STANDALONE=!(window.claude&&window.claude.use),pendingDel=lsGet("opl.pdel.v1",[]),syncBusy=false,lastSync=lsGet("opl.lastsync.v1",0);
 
 function mirror(){lsSet("opl.cases.v1",cases)}
@@ -405,7 +428,7 @@ function renderLog(root){
     h("div",{style:"display:flex;gap:8px"},h("input",{style:"flex:1;min-width:0",class:"search",id:"search",type:"search",placeholder:"Search cases",value:query,"aria-label":"Search cases",oninput:function(e){query=e.target.value;renderList()}}),h("button",{class:"btn dens",id:"dens","aria-label":"Toggle compact rows",onclick:function(){var k=isNarrow()?"densNarrow":"densWide";settings[k]=!isCompact();saveSettings();this.textContent=isCompact()?"Roomy":"Compact";renderList()}},isCompact()?"Roomy":"Compact"),h("button",{class:"btn",onclick:openPaste},"Paste case")),
     h("div",{class:"filters",id:"filters"},
       [["all","All"],["operator","Operator"],["acute","Acute"],["comp","Complications"],["follow","Follow-up"+(cases.filter(function(c){return c.followUp==="Yes"}).length?" ("+cases.filter(function(c){return c.followUp==="Yes"}).length+")":"")],["notes","Needs reflection"]].map(function(f){
-        return h("button",{class:"f","aria-pressed":String(filter===f[0]),onclick:function(){filter=f[0];renderLog(root)}},f[1])})));
+        return h("button",{class:"f","aria-pressed":String(filter===f[0]),onclick:function(){filter=f[0];render()}},f[1])})));
   root.append(h("div",{class:"loghead"},tools,sumStrip()),h("div",{id:"list"}));
   renderList();
 }
@@ -418,6 +441,10 @@ function matches(c){
   if(query){var q=query.toLowerCase();var hay=[c.procedure,c.patientId,c.firstName,c.lastName,c.category,c.followUpNote,c.indication,c.consultant,c.others,c.notes,c.outcome,c.hospital].join(" ").toLowerCase();if(hay.indexOf(q)<0)return false}
   return true;
 }
+function markOverflow(){document.querySelectorAll(".ln").forEach(function(el){
+  var o=el.scrollWidth>el.clientWidth+2;el.classList.toggle("ovf",o);
+  if(o&&!el._s){el._s=1;el.addEventListener("scroll",function(){el.classList.toggle("end",el.scrollLeft+el.clientWidth>=el.scrollWidth-4)},{passive:true})}})}
+window.addEventListener("resize",function(){setTimeout(markOverflow,50)});
 function renderList(){
   var box=$("#list");if(!box)return;box.textContent="";
   if(!cases.length){
@@ -433,23 +460,26 @@ function renderList(){
     if(key!==cur){cur=key;var n=list.filter(function(x){var xd=parseISO(x.date);return (xd?xd.getFullYear()+"-"+xd.getMonth():"none")===key}).length;
       g={label:d?MONL[d.getMonth()]+" "+d.getFullYear():"No date",n:n,rows:[]};groups.push(g)}
     var sub=[ptName(c),c.patientId,c.indication].filter(Boolean).join(" · ");
-    var flags=[hasComp(c)?"Complication":"",c.followUp==="Yes"?"Follow-up":""].filter(Boolean).join(" · ");
-    var withL=[c.others,(c.consultantStatus==="Scrubbed"&&c.consultant)?c.consultant+" (consultant, scrubbed)":""].filter(Boolean).join(" · ");
-    var line=isCompact()?[sub,withL].filter(Boolean).join(" · "):sub;
+    var withP=[];if(c.others)withP.push(h("span",{text:c.others}));
+    if(c.consultantStatus==="Scrubbed"&&c.consultant)withP.push(h("span",{},c.consultant,h("small",{text:" scrubbed"})));
+    var rk=ROLE_KIND[c.role]||"";
     g.rows.push(h("button",{class:"row"+(c.id===selId?" sel":""),"data-id":c.id,onclick:function(){openForm(c)}},
       h("div",{class:"dt"},h("b",{text:d?String(d.getDate()).padStart(2,"0"):"--"}),h("span",{text:d?MON[d.getMonth()]:""})),
-      h("div",{style:"min-width:0"},h("h3",{},h("span",{text:c.procedure||"Untitled procedure"}),flags?h("span",{class:"flag",text:"· "+flags}):null),
-        line?h("p",{text:line}):null,
-        (!isCompact()&&withL)?h("p",{class:"with",text:"With "+withL}):null,
+      h("div",{style:"min-width:0"},
+        h("div",{class:"ln l1"},
+          c.role?h("span",{class:"rp "+rk,text:ROLE_SHORT[c.role]||c.role}):null,
+          h("b",{class:"pn",text:c.procedure||"Untitled procedure"}),
+          withP.length?h("span",{class:"wp"},h("i",{text:"with"}),withP.reduce(function(a,e,k){if(k)a.push(h("span",{class:"amp",text:"&"}));a.push(e);return a},[])):null,
+          c.followUp==="Yes"?h("span",{class:"fl",text:"Follow-up"}):null,
+          hasComp(c)?h("span",{class:"fl crit",text:"Complication"}):null),
+        sub?h("div",{class:"ln l2",text:sub}):null,
         h("div",{class:"tags"},
-          c.role?h("span",{class:"tag role",text:ROLE_SHORT[c.role]||c.role}):null,
           c.approach?h("span",{class:"tag",text:c.approach}):null,
           isAcute(c)?h("span",{class:"tag warn",text:c.urgency==="Emergency"?"Emergency":"Acute"}):null,
-          hasComp(c)?h("span",{class:"tag warn",text:"Complication"}):null,
           c.complication==="Unknown / pending"?h("span",{class:"tag warn",text:"Outcome pending"}):null,
-          c.followUp==="Yes"?h("span",{class:"tag warn",text:"Follow-up"}):null,
           c.example?h("span",{class:"tag ex",text:"Example"}):null))));
   });
+  setTimeout(markOverflow,0);
   function block(gr,rows,cont){return [h("div",{class:"month"},h("span",{text:gr.label+(cont?" (cont.)":"")}),h("span",{text:gr.n+(gr.n===1?" case":" cases")})),h("div",{class:"list"+(isCompact()?" compact":"")},rows)]}
   var two=typeof duoMQ!=="undefined"&&duoMQ.matches&&$("#sheet").hidden;
   if(!two){groups.forEach(function(gr){block(gr,gr.rows).forEach(function(e){box.append(e)})});return}
@@ -1096,6 +1126,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
-<script>(function(){var B="1796471723";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
+<script>(function(){var B="1797014922";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
