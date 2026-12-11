@@ -18,18 +18,18 @@
   --bg:#eef3f3; --surface:#ffffff; --ink:#11242b; --muted:#5a6f76; --line:#d5e0e1;
   --accent:#0a766f; --accent-ink:#ffffff; --accent-soft:#d9efec;
   --warn:#9a4a08; --warn-soft:#fbe8d6; --crit:#b3261e; --ok:#2f7d3a;
-  --as:#7a5d00; --as-soft:#fbf0c4; --ob:#2f7d3a; --ob-soft:#dff1e1; --crit-b:#c62828; --u-el:#3d5a99; --u-ac:#b35a00; --u-em:#c62828; --u-tr:#ad1457; --canc:#7b1fa2; --canc-soft:#f3e5f5; --canc-ink:#6a1b9a;
+  --as:#7a5d00; --as-soft:#fbf0c4; --ob:#2f7d3a; --ob-soft:#dff1e1; --crit-b:#c62828; --u-el:#3d5a99; --u-ac:#b35a00; --u-em:#c62828; --u-tr:#ad1457; --canc:#7b1fa2; --canc-soft:#f3e5f5; --canc-ink:#6a1b9a; --lk:#0868a8; --lk-soft:#ddeefa;
   --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0b1417; --surface:#122025; --ink:#e6f0f1; --muted:#8aa2a8; --line:#223338;
   --accent:#3fc1b6; --accent-ink:#04201d; --accent-soft:#153a37;
-  --warn:#f0a35e; --warn-soft:#3a2a17; --crit:#ff8a80; --ok:#7fd18a; --as:#f2d264; --as-soft:#3a3315; --ob:#8fd99a; --ob-soft:#173320; --crit-b:#d64545; --u-el:#8fb0f0; --u-ac:#f0a35e; --u-em:#ff8a80; --u-tr:#f48fb1; --canc:#9c3cc4; --canc-soft:#2a1733; --canc-ink:#d7a6ee; color-scheme:dark}}
+  --warn:#f0a35e; --warn-soft:#3a2a17; --crit:#ff8a80; --ok:#7fd18a; --as:#f2d264; --as-soft:#3a3315; --ob:#8fd99a; --ob-soft:#173320; --crit-b:#d64545; --u-el:#8fb0f0; --u-ac:#f0a35e; --u-em:#ff8a80; --u-tr:#f48fb1; --canc:#9c3cc4; --canc-soft:#2a1733; --canc-ink:#d7a6ee; --lk:#7cc4f2; --lk-soft:#152c3d; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0b1417; --surface:#122025; --ink:#e6f0f1; --muted:#8aa2a8; --line:#223338;
   --accent:#3fc1b6; --accent-ink:#04201d; --accent-soft:#153a37;
-  --warn:#f0a35e; --warn-soft:#3a2a17; --crit:#ff8a80; --ok:#7fd18a; --as:#f2d264; --as-soft:#3a3315; --ob:#8fd99a; --ob-soft:#173320; --crit-b:#d64545; --u-el:#8fb0f0; --u-ac:#f0a35e; --u-em:#ff8a80; --u-tr:#f48fb1; --canc:#9c3cc4; --canc-soft:#2a1733; --canc-ink:#d7a6ee; color-scheme:dark}
+  --warn:#f0a35e; --warn-soft:#3a2a17; --crit:#ff8a80; --ok:#7fd18a; --as:#f2d264; --as-soft:#3a3315; --ob:#8fd99a; --ob-soft:#173320; --crit-b:#d64545; --u-el:#8fb0f0; --u-ac:#f0a35e; --u-em:#ff8a80; --u-tr:#f48fb1; --canc:#9c3cc4; --canc-soft:#2a1733; --canc-ink:#d7a6ee; --lk:#7cc4f2; --lk-soft:#152c3d; color-scheme:dark}
 
 *{box-sizing:border-box}
 html,body{min-height:100%}
@@ -93,6 +93,16 @@ header.top h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
 .ub.el{color:var(--u-el)}.ub.ac{color:var(--u-ac)}.ub.em{color:var(--u-em)}.ub.tr{color:var(--u-tr)}
 .list.compact .ub{padding:2px 4px;font-size:9px}
 .fl.canc{color:#fff;background:var(--canc)}
+.fl.lk{color:var(--lk);background:var(--lk-soft);border:1px solid var(--lk);padding:4px 6px}
+.list.compact .fl.lk{padding:2px 4px}
+.row.lnk:not(.sel){box-shadow:inset 0 0 0 2px var(--lk);background:var(--lk-soft)}
+.day.multi>.row.lnk:not(.sel){background:var(--lk-soft)}
+.vlinks{border-color:var(--lk)}.vlinks h3{color:var(--lk)}
+.vlinks ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.vlinks li>*{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.vlinks button{cursor:pointer}.vlinks li>.cur{border-color:var(--lk);background:var(--lk-soft)}
+.vlinks .lp{font-weight:600;overflow-wrap:anywhere}.vlinks .ld{grid-column:1;color:var(--muted);font-size:12px}
+.vlinks .lg{grid-row:1 / span 2;grid-column:2;font:500 11px var(--mono);color:var(--lk);text-align:right;white-space:nowrap}
 .vcanc{border-color:var(--canc);background:var(--canc-soft)}.vcanc h3{color:var(--canc-ink)}
 .wp{flex:none;display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:500;font-size:14px}
 .wp i{font-style:normal;color:var(--muted);font-weight:400;font-size:12px}
@@ -414,7 +424,7 @@ if(settings.setSnap===undefined){settings.setSnap=JSON.stringify({goals:settings
 var NHI_RE=/^[A-Z]{3}\d{4}$|^[A-Z]{3}\d{2}[A-Z]{2}$/;
 var view="log",filter="all",query="",year="all";
 var col=null,profileDoc=null,syncState="local",pushed=false;
-var BUILD="12 Dec 11:25";
+var BUILD="12 Dec 12:05";
 var STANDALONE=!(window.claude&&window.claude.use),pendingDel=lsGet("opl.pdel.v1",[]),syncBusy=false,lastSync=lsGet("opl.lastsync.v1",0);
 
 function mirror(){lsSet("opl.cases.v1",cases)}
@@ -477,8 +487,29 @@ function fillLists(){
 function isOperator(c){return c.role===ROLES[0]||c.role===ROLES[1]}
 function hasComp(c){return c.complication==="Intraoperative"||c.complication==="Postoperative"||c.complication==="Both"}
 var selId=null;
-function markSel(id){selId=id;document.querySelectorAll(".row").forEach(function(r){r.classList.toggle("sel",!!id&&r.dataset.id===id)})}
+function markSel(id){selId=id;var c=id&&cases.find(function(x){return x.id===id}),g=c?(linkedOf(c)||[]):[],ids=g.map(function(x){return x.id});
+  document.querySelectorAll(".row").forEach(function(r){r.classList.toggle("sel",!!id&&r.dataset.id===id);r.classList.toggle("lnk",!!id&&r.dataset.id!==id&&ids.indexOf(r.dataset.id)>=0)})}
 function ptName(c){var l=(c.lastName||"").trim(),f=(c.firstName||"").trim();if(!l&&!f)return "";return l?l.toUpperCase()+(f?", "+f:""):f}
+function nhiOf(c){return String(c.patientId||"").toUpperCase().replace(/\s/g,"")}
+function nameOf(c){var l=(c.lastName||"").trim().toLowerCase(),f=(c.firstName||"").trim().toLowerCase();return l&&f?l+"|"+f:""}
+function samePt(a,b){var x=nhiOf(a),y=nhiOf(b);if(x&&y)return x===y;var n=nameOf(a);return !!n&&n===nameOf(b)}
+function byDate(a,b){return (a.date||"").localeCompare(b.date||"")||(a.updated||0)-(b.updated||0)}
+var linkCache=null;
+function linkMap(){var key=cases.length+":"+cases.reduce(function(m,c){return Math.max(m,c.updated||0)},0);
+  if(linkCache&&linkCache.key===key)return linkCache.map;
+  var real=cases.filter(function(c){return !c.example&&(nhiOf(c)||nameOf(c))}),par={};
+  function root(id){while(par[id]!==id)id=par[id]=par[par[id]];return id}
+  real.forEach(function(c){par[c.id]=c.id});
+  for(var i=0;i<real.length;i++)for(var j=i+1;j<real.length;j++)if(samePt(real[i],real[j])){var a=root(real[i].id),b=root(real[j].id);if(a!==b)par[a]=b}
+  var grp={},map={};real.forEach(function(c){var r=root(c.id);(grp[r]=grp[r]||[]).push(c)});
+  Object.keys(grp).forEach(function(r){var g=grp[r];if(g.length<2)return;g.sort(byDate);g.forEach(function(c){map[c.id]=g})});
+  linkCache={key:key,map:map};return map}
+function linkedOf(c){return linkMap()[c.id]||null}
+function dayDiff(a,b){var x=parseISO(a),y=parseISO(b);return x&&y?Math.round((y-x)/864e5):null}
+function gapText(n){if(n===null)return "";if(n===0)return "Same day";var a=Math.abs(n),t=a<60?a+(a===1?" day":" days"):Math.round(a/30.44)+" months";return t+(n>0?" later":" earlier")}
+function linkBadge(c){var g=linkedOf(c);if(!g)return null;var i=g.indexOf(c);if(i<0)i=g.findIndex(function(x){return x.id===c.id});
+  var gap=i>0?dayDiff(g[i-1].date,c.date):null;
+  return h("span",{class:"fl lk",title:"Same patient: operation "+(i+1)+" of "+g.length,text:"Linked "+(i+1)+"/"+g.length+(gap!==null&&i>0?(gap===0?" · same day":" · +"+gap+"d"):"")})}
 function isNarrow(){return window.innerWidth<560}
 function isCompact(){var o=isNarrow()?settings.densNarrow:settings.densWide;return (o===true||o===false)?o:isNarrow()}
 function isAcute(c){return c.urgency==="Acute / Unplanned"||c.urgency==="Emergency"||c.urgency==="Trauma"}
@@ -547,7 +578,7 @@ function renderList(){
     var withP=[];if(c.others)withP.push(h("span",{text:c.others}));
     if(c.consultantStatus==="Scrubbed"&&c.consultant)withP.push(h("span",{},c.consultant,h("small",{text:" scrubbed"})));
     var rk=ROLE_KIND[c.role]||"";
-    g.rows.push(h("button",{class:"row"+(c.id===selId?" sel":""),"data-id":c.id,"data-date":c.date||"",onclick:function(){openView(c)}},
+    g.rows.push(h("button",{class:"row"+(c.id===selId?" sel":"")+(selId&&c.id!==selId&&(linkedOf(c)||[]).some(function(x){return x.id===selId})?" lnk":""),"data-id":c.id,"data-date":c.date||"",onclick:function(){openView(c)}},
       h("div",{class:"dt"},h("b",{text:d?String(d.getDate()).padStart(2,"0"):"--"}),h("span",{text:d?MON[d.getMonth()]:""})),
       h("div",{style:"min-width:0"},
         h("div",{class:"ln l1"},
@@ -556,6 +587,7 @@ function renderList(){
           c.followUp==="Yes"?h("span",{class:"fl",text:"Follow-up"}):null,
           isCancer(c)?h("span",{class:"fl canc",text:"Cancer"}):null,
           hasComp(c)?h("span",{class:"fl crit",text:"Complication"}):null,
+          linkBadge(c),
           h("b",{class:"pn",text:c.procedure||"Untitled procedure"}),
           withP.length?h("span",{class:"wp"},h("i",{text:"with"}),withP.reduce(function(a,e,k){if(k)a.push(h("span",{class:"amp",text:"&"}));a.push(e);return a},[])):null,
           null),
@@ -636,6 +668,12 @@ function findDup(f){var nhi=String(f.patientId||"").toUpperCase().replace(/\s/g,
   return cases.find(function(c){return c.id!==f.id&&!c.example&&String(c.patientId||"").toUpperCase().replace(/\s/g,"")===nhi&&c.date===f.date&&normProc(c.procedure)===pr})||null}
 function markFollowDone(c,after){c.followUp="Done";saveCase(c);toast("Marked done");openOutcome(c,{fromFollow:true,back:after})}
 /* ---------- read-only case view ---------- */
+function linkSec(c){var g=linkedOf(c);if(!g)return null;
+  return h("section",{class:"vsec vlinks"},h("h3",{text:"Same patient · "+g.length+" operations"}),
+    h("ol",{},g.map(function(x){var me=x.id===c.id,inner=[h("span",{class:"lp",text:x.procedure||"Untitled procedure"}),
+        h("span",{class:"ld",text:[fmtDate(x.date),ROLE_SHORT[x.role]||x.role,hasComp(x)?"complication":""].filter(Boolean).join(" · ")}),
+        h("span",{class:"lg",text:me?"This case":gapText(dayDiff(c.date,x.date))})];
+      return h("li",{},me?h("div",{class:"cur"},inner):h("button",{type:"button",onclick:function(){openView(x)}},inner))})))}
 function openView(c){
   var sheet=$("#sheet");sheet.textContent="";sheet.hidden=false;document.body.style.overflow="hidden";
   function close(){sheet.hidden=true;sheet.textContent="";document.body.style.overflow="";markSel(null)}
@@ -651,10 +689,11 @@ function openView(c){
       h("div",{class:"vhead"},
         h("div",{class:"vbadges"},c.role?h("span",{class:"rp "+rk,text:ROLE_SHORT[c.role]||c.role}):null,
           c.followUp==="Yes"?h("span",{class:"fl",text:"Follow-up"}):null,isCancer(c)?h("span",{class:"fl canc",text:"Cancer"}):null,hasComp(c)?h("span",{class:"fl crit",text:"Complication"}):null,
-          urgBadge(c),c.approach?h("span",{class:"tag",text:c.approach}):null),
+          urgBadge(c),linkBadge(c),c.approach?h("span",{class:"tag",text:c.approach}):null),
         h("h1",{class:"vtitle",text:c.procedure||"Untitled procedure"}),
         h("div",{class:"vsub",text:[d?fmtDate(c.date):"",c.hospital].filter(Boolean).join(" · ")}),
         (ptName(c)||c.patientId||ageSex(c))?h("div",{class:"vpt",text:[ptName(c),c.patientId,ageSex(c)].filter(Boolean).join(" · ")}):null),
+      linkSec(c),
       sec("Indication",c.indication),
       (c.histology||isCancer(c))?h("section",{class:"vsec"+(isCancer(c)?" vcanc":"")},h("h3",{text:isCancer(c)?"Histology · cancer":"Histology"}),h("div",{class:"vtext",text:c.histology||"Cancer (no details recorded)."})):null,
       fu?h("section",{class:"vsec vfu"+(c.followUp==="Done"?" done":"")},h("h3",{text:c.followUp==="Done"?"Follow-up · done":"Follow-up"}),
@@ -1332,6 +1371,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
-<script>(function(){var B="1797027941";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
+<script>(function(){var B="1797030354";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
