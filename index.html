@@ -170,6 +170,23 @@ textarea.in{min-height:84px;resize:vertical}
 .two>*{min-width:0}
 input[type=date].in{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;text-align:left;display:block}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+textarea.in.grow{min-height:64px;resize:none;overflow-y:auto;line-height:1.45}
+textarea.in{line-height:1.45;max-height:420px;overflow-y:auto}
+/* case view */
+.vhead{padding:4px 0 14px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.vbadges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.vtitle{margin:0;font-size:22px;line-height:1.25;font-weight:600;text-wrap:balance}
+.vsub{margin-top:4px;color:var(--muted);font-size:14px}
+.vpt{margin-top:8px;font:500 14px var(--mono);overflow-wrap:anywhere}
+.vsec{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.vsec h3{margin:0 0 6px;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.vtext{font-size:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.vtext.small{font-size:14px;color:var(--muted)}
+.vfu{border-color:var(--warn);background:var(--warn-soft)}.vfu h3{color:var(--warn)}
+.vfu.done{border-color:var(--line);background:var(--surface)}.vfu.done h3{color:var(--muted)}
+.vlearn{border-color:var(--accent)}.vlearn h3{color:var(--accent)}
+.vkv{display:grid;grid-template-columns:minmax(96px,auto) minmax(0,1fr);gap:6px 14px;margin:0}
+.vkv dt{color:var(--muted);font-size:14px}.vkv dd{margin:0;font-size:15px;overflow-wrap:anywhere}
 .agesex{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px}
 .seg.seg5{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
 .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
@@ -359,7 +376,7 @@ if(settings.setSnap===undefined){settings.setSnap=JSON.stringify({goals:settings
 var NHI_RE=/^[A-Z]{3}\d{4}$|^[A-Z]{3}\d{2}[A-Z]{2}$/;
 var view="log",filter="all",query="",year="all";
 var col=null,profileDoc=null,syncState="local",pushed=false;
-var BUILD="12 Dec 08:07";
+var BUILD="12 Dec 08:11";
 var STANDALONE=!(window.claude&&window.claude.use),pendingDel=lsGet("opl.pdel.v1",[]),syncBusy=false,lastSync=lsGet("opl.lastsync.v1",0);
 
 function mirror(){lsSet("opl.cases.v1",cases)}
@@ -469,7 +486,7 @@ function renderList(){
     var withP=[];if(c.others)withP.push(h("span",{text:c.others}));
     if(c.consultantStatus==="Scrubbed"&&c.consultant)withP.push(h("span",{},c.consultant,h("small",{text:" scrubbed"})));
     var rk=ROLE_KIND[c.role]||"";
-    g.rows.push(h("button",{class:"row"+(c.id===selId?" sel":""),"data-id":c.id,onclick:function(){openForm(c)}},
+    g.rows.push(h("button",{class:"row"+(c.id===selId?" sel":""),"data-id":c.id,onclick:function(){openView(c)}},
       h("div",{class:"dt"},h("b",{text:d?String(d.getDate()).padStart(2,"0"):"--"}),h("span",{text:d?MON[d.getMonth()]:""})),
       h("div",{style:"min-width:0"},
         h("div",{class:"ln l1"},
@@ -520,6 +537,42 @@ function micBtn(ta){
     dictTarget=ta;dictation.start().catch(function(){});}},"Dictate");
   b._ta=ta;return b;
 }
+function grow(el){el.style.height="auto";el.style.height=Math.min(Math.max(el.scrollHeight+2,el.classList.contains("grow")?64:84),420)+"px"}
+function growAll(root){root.querySelectorAll("textarea.in").forEach(function(t){if(t._g)return;t._g=1;t.addEventListener("input",function(){grow(t)});requestAnimationFrame(function(){grow(t)})});
+  root.querySelectorAll("details").forEach(function(d){d.addEventListener("toggle",function(){d.querySelectorAll("textarea.in").forEach(grow)})})}
+/* ---------- read-only case view ---------- */
+function openView(c){
+  var sheet=$("#sheet");sheet.textContent="";sheet.hidden=false;document.body.style.overflow="hidden";
+  function close(){sheet.hidden=true;sheet.textContent="";document.body.style.overflow="";markSel(null)}
+  function sec(label,text,cls){if(!text)return null;return h("section",{class:"vsec"+(cls?" "+cls:"")},h("h3",{text:label}),h("div",{class:"vtext",text:text}))}
+  function kv(pairs){var rows=pairs.filter(function(p){return p[1]});if(!rows.length)return null;var dl=h("dl",{class:"vkv"});rows.forEach(function(p){dl.append(h("dt",{text:p[0]}),h("dd",{text:p[1]}))});return dl}
+  var d=parseISO(c.date),rk=ROLE_KIND[c.role]||"";
+  var pres=c.consultant?(c.consultant+(c.consultantStatus?" ("+c.consultantStatus.toLowerCase()+")":"")):(c.consultantStatus?"Consultant "+c.consultantStatus.toLowerCase():"");
+  var fu=c.followUp==="Yes"||c.followUp==="Done";
+  sheet.append(
+    h("div",{class:"bar-top"},h("button",{class:"btn sm",type:"button",onclick:close},"Close"),h("h2",{text:"Case"}),
+      h("button",{class:"btn sm primary",type:"button",onclick:function(){close();openForm(c)}},"Edit")),
+    h("div",{class:"scroll"},
+      h("div",{class:"vhead"},
+        h("div",{class:"vbadges"},c.role?h("span",{class:"rp "+rk,text:ROLE_SHORT[c.role]||c.role}):null,
+          c.followUp==="Yes"?h("span",{class:"fl",text:"Follow-up"}):null,hasComp(c)?h("span",{class:"fl crit",text:"Complication"}):null,
+          isAcute(c)?h("span",{class:"tag warn",text:c.urgency==="Emergency"?"Emergency":"Acute"}):null,c.approach?h("span",{class:"tag",text:c.approach}):null),
+        h("h1",{class:"vtitle",text:c.procedure||"Untitled procedure"}),
+        h("div",{class:"vsub",text:[d?fmtDate(c.date):"",c.hospital].filter(Boolean).join(" · ")}),
+        (ptName(c)||c.patientId||ageSex(c))?h("div",{class:"vpt",text:[ptName(c),c.patientId,ageSex(c)].filter(Boolean).join(" · ")}):null),
+      sec("Indication",c.indication),
+      fu?h("section",{class:"vsec vfu"+(c.followUp==="Done"?" done":"")},h("h3",{text:c.followUp==="Done"?"Follow-up · done":"Follow-up"}),
+        c.followUpNote?h("div",{class:"vtext",text:c.followUpNote}):h("div",{class:"vtext small",text:"No note added."}),
+        h("button",{class:"btn sm"+(c.followUp==="Yes"?" primary":""),type:"button",style:"margin-top:10px",onclick:function(){c.followUp=c.followUp==="Yes"?"Done":"Yes";saveCase(c);toast(c.followUp==="Done"?"Marked done":"Reopened");openView(c)}},c.followUp==="Yes"?"Mark done":"Reopen")):null,
+      h("section",{class:"vsec"},h("h3",{text:"Team"}),kv([["Your role",c.role],["Supervision",c.supervision],["Consultant",pres],["Other surgeons",c.others]])||h("div",{class:"vtext small",text:"Not recorded."})),
+      sec("Learning points",c.reflection,"vlearn"),
+      sec("Key steps",c.steps),
+      sec("Findings / notes",c.notes),
+      h("section",{class:"vsec"},h("h3",{text:"Details"}),kv([["Category",c.category],["Laterality",c.laterality],["Urgency",c.urgency],["Approach",c.approach],["Operation time",c.opTime?c.opTime+" min":""],["Complication",c.complication],["Outcome",c.outcome]])||h("div",{class:"vtext small",text:"Not recorded."})),
+      c.evidence&&/^https:\/\//.test(c.evidence)?h("section",{class:"vsec"},h("h3",{text:"Evidence"}),h("a",{href:c.evidence,target:"_blank",rel:"noopener",class:"vtext",text:c.evidence})):null),
+    h("div",{class:"foot"},h("button",{class:"btn primary",type:"button",onclick:function(){close();openForm(c)}},"Edit case")));
+  markSel(c.id);
+}
 function openForm(existing,prefill,opts){
   var isNew=!existing;
   var last=settings.last||{};
@@ -539,9 +592,9 @@ function openForm(existing,prefill,opts){
   var catSel=h("select",{class:"in",id:"f-cat",onchange:function(e){f.category=e.target.value;touchedCat=true}},h("option",{value:""},"Not set"),CATS.map(function(c){return h("option",{value:c,selected:c===f.category},c)}));
   var latChips=chips(LAT,f.laterality,function(v){f.laterality=v},{"Not applicable":"N/A"});
   var optime=h("input",{class:"in",id:"f-time",type:"number",inputmode:"numeric",min:"0",max:"1440",placeholder:"Minutes",value:f.opTime||"",oninput:function(e){f.opTime=e.target.value}});
-  var fuNote=h("input",{class:"in",id:"f-funote",placeholder:"e.g. histology, results, clinic review",value:f.followUpNote||"",oninput:function(e){f.followUpNote=e.target.value}});
+  var fuNote=h("textarea",{class:"in grow",id:"f-funote",rows:"2",placeholder:"e.g. histology, results, clinic review",value:f.followUpNote||"",oninput:function(e){f.followUpNote=e.target.value}});
   var fuWrap=h("div",{style:"margin-top:8px"},fuNote);fuWrap.hidden=f.followUp!=="Yes";
-  var fuBox=h("input",{type:"checkbox",id:"f-fu",checked:f.followUp==="Yes",onchange:function(e){f.followUp=e.target.checked?"Yes":"";fuWrap.hidden=!e.target.checked}});
+  var fuBox=h("input",{type:"checkbox",id:"f-fu",checked:f.followUp==="Yes",onchange:function(e){f.followUp=e.target.checked?"Yes":"";fuWrap.hidden=!e.target.checked;if(e.target.checked)grow(fuNote)}});
   var browseBox=h("div",{class:"quick"});
   function fillBrowse(){
     var cat=browseSel.value;browseBox.textContent="";addRow.hidden=!cat;if(!cat)return;
@@ -582,7 +635,7 @@ function openForm(existing,prefill,opts){
   var cons=h("input",{class:"in",id:"f-cons",list:"dl-cons",placeholder:"Consultant surgeon",autocomplete:"off",value:f.consultant||"",oninput:function(e){f.consultant=e.target.value}});
   var cpres=chips(CPRES,f.consultantStatus,function(v){f.consultantStatus=v});
   var sup=h("select",{class:"in",id:"f-sup",onchange:function(e){f.supervision=e.target.value}},h("option",{value:""},"Not set"),SUPERV.map(function(s){return h("option",{value:s,selected:s===f.supervision},s)}));
-  var ind=h("input",{class:"in",id:"f-ind",list:"dl-ind",placeholder:"Indication / diagnosis",autocomplete:"off",value:f.indication||"",oninput:function(e){f.indication=e.target.value}});
+  var ind=h("textarea",{class:"in grow",id:"f-ind",rows:"2",placeholder:"Indication / diagnosis",autocapitalize:"sentences",value:f.indication||"",oninput:function(e){f.indication=e.target.value}});
   var age=h("input",{class:"in",id:"f-age",type:"number",inputmode:"numeric",min:"0",max:"120",placeholder:"Years",value:f.age||"",oninput:function(e){f.age=e.target.value}});
   var sex=chips(SEX,normSex(f.sex),function(v){f.sex=v},{"M>F":"Trans M>F","F>M":"Trans F>M"});sex.classList.add("seg5");
   var comp=chips(COMP,f.complication,function(v){f.complication=v||"None"},{"Unknown / pending":"Pending"});
@@ -626,7 +679,7 @@ function openForm(existing,prefill,opts){
     else{delBtn.classList.add("armed");delBtn.textContent="Tap again to delete";setTimeout(function(){if(delBtn){delBtn.classList.remove("armed");delBtn.textContent="Delete"}},3500)}}},"Delete")}
 
   sheet.append(
-    h("div",{class:"bar-top"},h("button",{class:"btn sm",type:"button",onclick:function(){pasteQueue=[];close()}},"Close"),h("h2",{text:isNew?"Log a case":"Edit case"}),
+    h("div",{class:"bar-top"},h("button",{class:"btn sm",type:"button",onclick:function(){pasteQueue=[];close();if(!isNew){var c0=cases.find(function(x){return x.id===f.id});if(c0)openView(c0)}}},isNew?"Close":"Cancel"),h("h2",{text:isNew?"Log a case":"Edit case"}),
       isNew?h("span",{style:"width:60px"}):h("button",{class:"btn sm",type:"button",onclick:function(){var p=Object.assign({},f);close();openForm(null,{procedure:p.procedure,category:p.category,approach:p.approach,urgency:p.urgency,role:p.role,supervision:p.supervision,consultant:p.consultant,consultantStatus:p.consultantStatus,hospital:p.hospital,indication:p.indication,steps:p.steps,date:p.date})}},"Duplicate")),
     h("div",{class:"scroll"},
       fromNote?h("div",{class:"card",style:"background:var(--warn-soft);border-color:transparent;color:var(--warn)",text:"Filled from a pasted note. Check every field, especially your role, supervision and complications."}):null,
@@ -659,7 +712,8 @@ function openForm(existing,prefill,opts){
         h("div",{class:"fld"},h("label",{for:"f-ev"},"Evidence link"),evid))))),
     h("div",{class:"foot"},delBtn,
       isNew?h("button",{class:"btn",type:"button",onclick:function(){var keep=Object.assign({},f);if(persist()){toast("Saved. Ready for the next case");openForm(null,pasteQueue.length?pasteQueue.shift():{date:keep.date,hospital:keep.hospital,consultant:keep.consultant,consultantStatus:keep.consultantStatus,role:keep.role,supervision:keep.supervision})}}},"Save + next"):null,
-      h("button",{class:"btn primary",type:"button",onclick:function(){if(persist()){close();if(pasteQueue.length){var nx=pasteQueue.shift();openForm(null,nx);toast("Saved. Next case from your paste ("+(pasteQueue.length+1)+" left)")}else{toast(isNew?"Case saved":"Changes saved")}}}},"Save")));
+      h("button",{class:"btn primary",type:"button",onclick:function(){if(persist()){close();if(pasteQueue.length){var nx=pasteQueue.shift();openForm(null,nx);toast("Saved. Next case from your paste ("+(pasteQueue.length+1)+" left)")}else{toast(isNew?"Case saved":"Changes saved");if(!isNew){var c1=cases.find(function(x){return x.id===f.id});if(c1)openView(c1)}}}}},"Save")));
+  growAll(sheet);
   sheet.querySelector(".scroll").scrollTop=0;
   if(isNew&&!prefill)setTimeout(function(){proc.focus()},60);
 }
@@ -737,7 +791,7 @@ function followRow(c,isDone){
     c.followUpNote?h("p",{class:"pt-text",text:c.followUpNote}):null,
     h("div",{class:"btnrow",style:"margin-top:10px"},
       h("button",{class:"btn sm primary",onclick:function(){c.followUp=isDone?"Yes":"Done";saveCase(c);toast(isDone?"Reopened":"Marked done")}},isDone?"Reopen":"Mark done"),
-      h("button",{class:"btn sm",onclick:function(){openForm(c)}},"Open case")));
+      h("button",{class:"btn sm",onclick:function(){openView(c)}},"Open case")));
 }
 function renderFollow(root){
   var open=cases.filter(function(c){return c.followUp==="Yes"}).sort(function(a,b){return (a.date||"").localeCompare(b.date||"")});
@@ -1139,6 +1193,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
-<script>(function(){var B="1797016055";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
+<script>(function(){var B="1797016275";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
