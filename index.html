@@ -353,7 +353,7 @@ if(settings.setSnap===undefined){settings.setSnap=JSON.stringify({goals:settings
 var NHI_RE=/^[A-Z]{3}\d{4}$|^[A-Z]{3}\d{2}[A-Z]{2}$/;
 var view="log",filter="all",query="",year="all";
 var col=null,profileDoc=null,syncState="local",pushed=false;
-var BUILD="12 Dec 07:57";
+var BUILD="12 Dec 08:01";
 var STANDALONE=!(window.claude&&window.claude.use),pendingDel=lsGet("opl.pdel.v1",[]),syncBusy=false,lastSync=lsGet("opl.lastsync.v1",0);
 
 function mirror(){lsSet("opl.cases.v1",cases)}
@@ -673,6 +673,7 @@ function normSex(v){v=String(v||"").trim().toLowerCase();if(!v)return "";if(v===
 function normLat(v){v=String(v||"").toLowerCase();if(!v)return "";if(/bilat/.test(v))return "Bilateral";if(/left/.test(v))return "Left";if(/right/.test(v))return "Right";if(/n\/?a|not appl|midline|none/.test(v))return "Not applicable";return ""}
 function normComp(v){v=String(v||"").toLowerCase();if(!v)return "";if(/both/.test(v))return "Both";if(/intra/.test(v))return "Intraoperative";if(/post/.test(v))return "Postoperative";if(/unknown|pending/.test(v))return "Unknown / pending";if(/^(none|nil|no)/.test(v))return "None";return ""}
 function normSup(v){v=String(v||"").toLowerCase();if(!v)return "";var m=[["indep","Independent"],["indirect","Indirect supervision"],["direct","Direct supervision"],["assist","Assisted throughout"],["not appl","Not applicable"]];for(var i=0;i<m.length;i++){if(v.indexOf(m[i][0])>=0)return m[i][1]}return ""}
+function normPres(v){v=String(v||"").toLowerCase();if(!v)return "";if(/scrub/.test(v))return "Scrubbed";if(/room|theatre|present/.test(v))return "In room";if(/avail|call|contact/.test(v))return "Available";return pickFrom(CPRES,v)}
 function fromPasted(o){
   function g(k){var v=o[k];return v==null?"":String(v).trim()}
   var proc=g("procedure"),d=PROC_MAP[proc.toLowerCase()]||{};
@@ -682,7 +683,7 @@ function fromPasted(o){
     age:(g("age").match(/\d+/)||[""])[0],sex:normSex(g("sex")),indication:g("indication"),
     urgency:normUrg(g("urgency")),approach:normApproach(g("approach"))||d.approach||"",
     category:pickFrom(CATS,g("category"))||categoryFor(proc),laterality:normLat(g("laterality")),
-    role:normRole(g("role")),supervision:normSup(g("supervision")),consultant:g("consultant"),consultantStatus:pickFrom(g("consultantStatus")||g("consultant presence"),CPRES),others:g("others"),
+    role:normRole(g("role")),supervision:normSup(g("supervision")),consultant:g("consultant"),consultantStatus:normPres(g("consultantStatus")||g("consultant presence")||g("consultantPresence")),others:g("others"),
     opTime:(g("opTime").match(/\d+/)||[""])[0],complication:normComp(g("complication")),outcome:g("outcome"),
     steps:g("steps"),notes:g("notes"),reflection:g("reflection"),
     followUp:/^(y|yes|true)/i.test(g("followUp"))?"Yes":"",followUpNote:g("followUpNote"),
@@ -1126,6 +1127,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
-<script>(function(){var B="1797015448";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
+<script>(function(){var B="1797015692";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
