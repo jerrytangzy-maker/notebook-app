@@ -18,18 +18,18 @@
   --bg:#eef3f3; --surface:#ffffff; --ink:#11242b; --muted:#5a6f76; --line:#d5e0e1;
   --accent:#0a766f; --accent-ink:#ffffff; --accent-soft:#d9efec;
   --warn:#9a4a08; --warn-soft:#fbe8d6; --crit:#b3261e; --ok:#2f7d3a;
-  --as:#7a5d00; --as-soft:#fbf0c4; --ob:#2f7d3a; --ob-soft:#dff1e1; --crit-b:#c62828; --u-el:#3d5a99; --u-ac:#b35a00; --u-em:#c62828; --u-tr:#ad1457; --canc:#7b1fa2; --canc-soft:#f3e5f5; --canc-ink:#6a1b9a; --lk:#0868a8; --lk-soft:#ddeefa; --miss:#c62828; --miss-soft:#fdeeee;
+  --as:#7a5d00; --as-soft:#fbf0c4; --ob:#2f7d3a; --ob-soft:#dff1e1; --crit-b:#c62828; --u-el:#3d5a99; --u-ac:#b35a00; --u-em:#c62828; --u-tr:#ad1457; --canc:#7b1fa2; --canc-soft:#f3e5f5; --canc-ink:#6a1b9a; --lk:#0868a8; --lk-soft:#ddeefa; --miss:#a86a00; --miss-soft:#fdf6e6; --fu:#e8930c; --fu-ink:#241500;
   --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0b1417; --surface:#122025; --ink:#e6f0f1; --muted:#8aa2a8; --line:#223338;
   --accent:#3fc1b6; --accent-ink:#04201d; --accent-soft:#153a37;
-  --warn:#f0a35e; --warn-soft:#3a2a17; --crit:#ff8a80; --ok:#7fd18a; --as:#f2d264; --as-soft:#3a3315; --ob:#8fd99a; --ob-soft:#173320; --crit-b:#d64545; --u-el:#8fb0f0; --u-ac:#f0a35e; --u-em:#ff8a80; --u-tr:#f48fb1; --canc:#9c3cc4; --canc-soft:#2a1733; --canc-ink:#d7a6ee; --lk:#7cc4f2; --lk-soft:#152c3d; --miss:#f07a7a; --miss-soft:#2b1719; color-scheme:dark}}
+  --warn:#f0a35e; --warn-soft:#3a2a17; --crit:#ff8a80; --ok:#7fd18a; --as:#f2d264; --as-soft:#3a3315; --ob:#8fd99a; --ob-soft:#173320; --crit-b:#d64545; --u-el:#8fb0f0; --u-ac:#f0a35e; --u-em:#ff8a80; --u-tr:#f48fb1; --canc:#9c3cc4; --canc-soft:#2a1733; --canc-ink:#d7a6ee; --lk:#7cc4f2; --lk-soft:#152c3d; --miss:#d9a85a; --miss-soft:#221c12; --fu:#ffb43a; --fu-ink:#241500; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0b1417; --surface:#122025; --ink:#e6f0f1; --muted:#8aa2a8; --line:#223338;
   --accent:#3fc1b6; --accent-ink:#04201d; --accent-soft:#153a37;
-  --warn:#f0a35e; --warn-soft:#3a2a17; --crit:#ff8a80; --ok:#7fd18a; --as:#f2d264; --as-soft:#3a3315; --ob:#8fd99a; --ob-soft:#173320; --crit-b:#d64545; --u-el:#8fb0f0; --u-ac:#f0a35e; --u-em:#ff8a80; --u-tr:#f48fb1; --canc:#9c3cc4; --canc-soft:#2a1733; --canc-ink:#d7a6ee; --lk:#7cc4f2; --lk-soft:#152c3d; --miss:#f07a7a; --miss-soft:#2b1719; color-scheme:dark}
+  --warn:#f0a35e; --warn-soft:#3a2a17; --crit:#ff8a80; --ok:#7fd18a; --as:#f2d264; --as-soft:#3a3315; --ob:#8fd99a; --ob-soft:#173320; --crit-b:#d64545; --u-el:#8fb0f0; --u-ac:#f0a35e; --u-em:#ff8a80; --u-tr:#f48fb1; --canc:#9c3cc4; --canc-soft:#2a1733; --canc-ink:#d7a6ee; --lk:#7cc4f2; --lk-soft:#152c3d; --miss:#d9a85a; --miss-soft:#221c12; --fu:#ffb43a; --fu-ink:#241500; color-scheme:dark}
 
 *{box-sizing:border-box}
 html,body{min-height:100%}
@@ -94,11 +94,10 @@ header.top h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
 .list.compact .ub{padding:2px 4px;font-size:9px}
 .fl.canc{color:#fff;background:var(--canc)}
 .fld.unfilled>label,.fld.unfilled>.lab{color:var(--miss)}
+.fl.fu{color:var(--fu-ink);background:var(--fu);font-weight:700}
 .sheet .fld{scroll-margin-top:60px}
-.in.miss{border-color:var(--miss);background:var(--miss-soft)}
-.seg.miss button{border-color:var(--miss);border-style:dashed}
-.emptybar{position:sticky;top:-14px;z-index:3;margin:-14px calc(-1 * max(16px,env(safe-area-inset-left,0px))) 14px;padding:8px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--miss-soft);color:var(--miss);font:500 12px var(--mono);letter-spacing:.04em;border-bottom:1px solid var(--line)}
-.emptybar button{min-height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--miss);background:transparent;color:var(--miss);font:inherit}
+.in.miss{border-color:color-mix(in srgb,var(--miss) 60%,var(--line));background:var(--miss-soft)}
+.seg.miss button{border-color:color-mix(in srgb,var(--miss) 60%,var(--line));border-style:dashed}
 .fl.lk{color:var(--lk);background:var(--lk-soft);border:1px solid var(--lk);padding:4px 6px}
 .list.compact .fl.lk{padding:2px 4px}
 .row.lnk:not(.sel){box-shadow:inset 0 0 0 2px var(--lk);background:var(--lk-soft)}
@@ -247,9 +246,8 @@ ol.steps{margin:0;padding-left:20px}ol.steps li{margin-bottom:6px}
 @keyframes sheetUp{from{transform:translateY(100%)}}
 @keyframes sheetDown{to{transform:translateY(100%)}}
 /* press feedback */
-.btn,.fab button,.row,.seg button,.quick button,nav.tabs button,.emptybar button,.vlinks button{transition:transform .14s cubic-bezier(.3,1.6,.5,1),background-color .14s,border-color .3s,color .3s}
-.btn:active,.fab button:active,.seg button:active,.quick button:active,nav.tabs button:active,.emptybar button:active,.vlinks button:active{transform:scale(.95)}
-.row:active{transform:scale(.985)}
+.btn,.fab button,.seg button,.quick button,nav.tabs button,.vlinks button{transition:transform .14s cubic-bezier(.3,1.6,.5,1),background-color .14s,border-color .3s,color .3s}
+.btn:active,.fab button:active,.seg button:active,.quick button:active,nav.tabs button:active,.vlinks button:active{transform:scale(.95)}
 /* empty-field highlight fades */
 .in{transition:border-color .3s,background-color .3s}
 .fld>label,.fld>.lab{transition:color .3s}
@@ -474,7 +472,7 @@ if(settings.setSnap===undefined){settings.setSnap=JSON.stringify({goals:settings
 var NHI_RE=/^[A-Z]{3}\d{4}$|^[A-Z]{3}\d{2}[A-Z]{2}$/;
 var view="log",filter="all",query="",year="all";
 var col=null,profileDoc=null,syncState="local",pushed=false;
-var BUILD="14 Dec 18:12";
+var BUILD="14 Dec 18:25";
 var STANDALONE=!(window.claude&&window.claude.use),pendingDel=lsGet("opl.pdel.v1",[]),syncBusy=false,lastSync=lsGet("opl.lastsync.v1",0);
 
 function mirror(){lsSet("opl.cases.v1",cases)}
@@ -635,7 +633,7 @@ function renderList(){
         h("div",{class:"ln l1"},
           c.role?h("span",{class:"rp "+rk,text:ROLE_SHORT[c.role]||c.role}):null,
           urgBadge(c),
-          c.followUp==="Yes"?h("span",{class:"fl",text:"Follow-up"}):null,
+          c.followUp==="Yes"?h("span",{class:"fl fu",text:"Follow-up"}):null,
           isCancer(c)?h("span",{class:"fl canc",text:"Cancer"}):null,
           hasComp(c)?h("span",{class:"fl crit",text:"Complication"}):null,
           linkBadge(c),
@@ -697,12 +695,12 @@ function openOutcome(c,opts){
   var canc=h("input",{type:"checkbox",checked:c.cancer==="Yes"}),cancTouched=false;canc.addEventListener("change",function(){cancTouched=true});
   var histo=h("textarea",{class:"in grow",rows:"2",placeholder:"e.g. Acute suppurative appendicitis, no malignancy. Or: Adenocarcinoma pT3N1, margins clear.",value:c.histology||"",oninput:function(){if(!cancTouched)canc.checked=CANCER_RE.test(histo.value)&&!/no (evidence of )?(malignan|dysplasia|cancer)|negative for malignan|benign/i.test(histo.value)}});
   sheet.append(
-    h("div",{class:"bar-top"},h("button",{class:"btn sm",type:"button",onclick:back},opts.fromFollow?"Skip":"Cancel"),h("h2",{text:opts.fromFollow?"Follow-up done":"Long-term outcome"}),h("span",{style:"width:60px"})),
+    h("div",{class:"bar-top"},h("button",{class:"btn sm",type:"button",onclick:back},"Cancel"),h("h2",{text:opts.fromFollow?"Mark follow-up done":"Long-term outcome"}),h("span",{style:"width:60px"})),
     h("div",{class:"scroll"},
       h("div",{class:"vhead"},h("h1",{class:"vtitle",text:c.procedure||"Untitled procedure"}),h("div",{class:"vsub",text:[fmtDate(c.date),ptName(c),c.patientId,ageSex(c)].filter(Boolean).join(" · ")})),
       opts.fromFollow||c.histology?h("div",{class:"fld"},h("label",{},"Histology result (optional)"),histo):null,
       opts.fromFollow||c.histology?h("div",{class:"fld"},h("label",{class:"toggle",style:"text-transform:none;letter-spacing:0;font:inherit;color:inherit"},h("span",{},"Cancer / malignancy",h("div",{class:"small",text:"Shows a CANCER badge on the case"})),canc)):null,
-      opts.fromFollow?h("p",{class:"small",style:"margin:4px 0 12px",text:"Anything to record about how this patient is doing? You can also leave it for the 1-year review."}):null,
+      opts.fromFollow?h("p",{class:"small",style:"margin:4px 0 12px",text:"Everything here is optional. Tap Mark done to close the follow-up, or Cancel to leave it open."}):null,
       h("div",{class:"fld"},h("label",{},"Long-term outcome"),ta),
       h("div",{class:"fld"},h("div",{class:"lab"},"Quick add"),chipsBox),
       early?h("div",{class:"fld"},h("label",{class:"toggle",style:"text-transform:none;letter-spacing:0;font:inherit;color:inherit"},h("span",{},"Remind me again at 1 year",h("div",{class:"small",text:"Due "+fmtDate(due)})),remind)):
@@ -712,13 +710,14 @@ function openOutcome(c,opts){
       if(opts.fromFollow||c.histology){var hv=histo.value.trim();c.histology=hv;c.cancer=canc.checked?"Yes":""}
       c.outcomeRemind=remind.checked?"":"No";
       if(!early&&v)c.outcomeRemind=remind.checked?"":"No";
-      saveCase(c);toast(v||c.histology?"Saved":"Saved");close();openView(c)}},"Save")));
+      if(opts.fromFollow)c.followUp="Done";
+      saveCase(c);toast(opts.fromFollow?"Follow-up done":"Saved");close();openView(c)}},opts.fromFollow?"Mark done":"Save")));
   growAll(sheet);
 }
 function normProc(p){return String(p||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}
 function findDup(f){var nhi=String(f.patientId||"").toUpperCase().replace(/\s/g,""),pr=normProc(f.procedure);if(!nhi||!pr||!f.date)return null;
   return cases.find(function(c){return c.id!==f.id&&!c.example&&String(c.patientId||"").toUpperCase().replace(/\s/g,"")===nhi&&c.date===f.date&&normProc(c.procedure)===pr})||null}
-function markFollowDone(c,after){c.followUp="Done";saveCase(c);toast("Marked done");openOutcome(c,{fromFollow:true,back:after})}
+function markFollowDone(c,after){openOutcome(c,{fromFollow:true,back:after})}
 /* ---------- read-only case view ---------- */
 function linkSec(c){var g=linkedOf(c);if(!g)return null;
   return h("section",{class:"vsec vlinks"},h("h3",{text:"Same patient · "+g.length+" operations"}),
@@ -740,7 +739,7 @@ function openView(c){
     h("div",{class:"scroll"},
       h("div",{class:"vhead"},
         h("div",{class:"vbadges"},c.role?h("span",{class:"rp "+rk,text:ROLE_SHORT[c.role]||c.role}):null,
-          c.followUp==="Yes"?h("span",{class:"fl",text:"Follow-up"}):null,isCancer(c)?h("span",{class:"fl canc",text:"Cancer"}):null,hasComp(c)?h("span",{class:"fl crit",text:"Complication"}):null,
+          c.followUp==="Yes"?h("span",{class:"fl fu",text:"Follow-up"}):null,isCancer(c)?h("span",{class:"fl canc",text:"Cancer"}):null,hasComp(c)?h("span",{class:"fl crit",text:"Complication"}):null,
           urgBadge(c),linkBadge(c),c.approach?h("span",{class:"tag",text:c.approach}):null),
         h("h1",{class:"vtitle",text:c.procedure||"Untitled procedure"}),
         h("div",{class:"vsub",text:[d?fmtDate(c.date):"",c.hospital].filter(Boolean).join(" · ")}),
@@ -930,16 +929,12 @@ function openForm(existing,prefill,opts){
       isNew?h("button",{class:"btn",type:"button",onclick:function(){var keep=Object.assign({},f);if(persist()){toast("Saved. Ready for the next case");openForm(null,pasteQueue.length?pasteQueue.shift():{date:keep.date,hospital:keep.hospital,consultant:keep.consultant,consultantStatus:keep.consultantStatus,role:keep.role,supervision:keep.supervision})}}},"Save + next"):null,
       h("button",{class:"btn primary",type:"button",onclick:function(){if(persist()){close();if(pasteQueue.length){var nx=pasteQueue.shift();openForm(null,nx);toast("Saved. Next case from your paste ("+(pasteQueue.length+1)+" left)")}else{toast(isNew?"Case saved":"Changes saved");if(!isNew){var c1=cases.find(function(x){return x.id===f.id});if(c1)openView(c1)}}}}},"Save")));
   growAll(sheet);
-  var scr=sheet.querySelector(".scroll"),ebar=h("div",{class:"emptybar",hidden:true},h("span",{}),h("button",{type:"button",onclick:function(){
-      var flds=[].slice.call(scr.querySelectorAll(".fld.unfilled"));if(!flds.length)return;var top=scr.getBoundingClientRect().top+60;
-      var nx=flds.find(function(x){return x.getBoundingClientRect().top>top+4})||flds[0];nx.scrollIntoView({block:"start",behavior:"smooth"});
-      var c=nx.querySelector(".in");if(c&&c.tagName!=="SELECT")setTimeout(function(){c.focus({preventScroll:true})},350)}},"Next empty"));
-  scr.prepend(ebar);
+  var scr=sheet.querySelector(".scroll");
   function checkEmpty(){var n=0;scr.querySelectorAll(".fgrid .fld").forEach(function(fd){
       var c=fd.querySelector(".in, .seg");if(!c||fd.dataset.opt||fd.closest("details")||!c.getClientRects().length){fd.classList.remove("unfilled");if(c)c.classList.remove("miss");return}
       var e=c.classList.contains("seg")?![].some.call(c.children,function(b){return b.getAttribute("aria-pressed")==="true"}):!String(c.value||"").trim();
       fd.classList.toggle("unfilled",e);c.classList.toggle("miss",e);if(e)n++});
-    ebar.hidden=!n;ebar.firstChild.textContent=n+(n===1?" field empty":" fields empty")}
+    }
   var ceq=0;function queueCheck(){if(ceq)return;ceq=requestAnimationFrame(function(){ceq=0;checkEmpty()})}
   ["input","change","click"].forEach(function(t){sheet.addEventListener(t,queueCheck)});checkEmpty();
   if(isNew){var d0=findDup(f);if(d0)showDup(d0)}
@@ -1434,6 +1429,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
-<script>(function(){var B="1797225175";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
+<script>(function(){var B="1797225959";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
