@@ -326,17 +326,18 @@ body.sheet-open #list{margin-right:0}
   --navh:56px;--navb:max(8px,calc(env(safe-area-inset-bottom,0px) - 12px));--bandh:max(44px,env(safe-area-inset-top,0px));
   --actw:140px;--dockw:min(560px,calc(100% - 32px))}
 /* header: a floating glass pill */
-header.top{top:calc(env(safe-area-inset-top,0px) + 8px);margin:8px 0 12px;padding:0 16px;min-height:52px;border-radius:26px;background:var(--glass-bar);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 0 0 1px var(--glass-edge),var(--pill-shadow)}
+header.top{top:calc(env(safe-area-inset-top,0px) + 14px);margin:14px 0 12px;padding:0 20px;min-height:52px;width:fit-content;max-width:100%;justify-content:flex-start;gap:14px;border-radius:26px;background:var(--glass-bar);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 0 0 1px var(--glass-edge),var(--pill-shadow)}
 /* clock along the top: the pill sits in the status band and holds the clock on its right */
 body.topband{padding-top:0}
 body.topband::before{display:none}
-body.topband header.top{top:6px;margin:6px -8px 12px;min-height:calc(var(--bandh) - 8px);justify-content:flex-start}
-@media (max-width:500px){body.topband .sync span{display:none}}
+body.topband header.top{top:10px;margin:10px -8px 12px;width:auto;max-width:none;min-height:calc(var(--bandh) - 8px)}
+@media (max-width:500px){body.topband .sync span{max-width:80px;overflow:hidden;text-overflow:ellipsis}}
 body.topband .sheet{padding-top:0}
-body.topband .sheet .bar-top{margin:6px 8px 4px;min-height:calc(var(--bandh) - 8px);padding:0 10px;border:0;border-radius:26px;justify-content:flex-start;gap:14px;background:var(--glass-bar);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 0 0 1px var(--glass-edge),var(--pill-shadow)}
+body.topband .sheet .bar-top{margin:10px 8px 4px;min-height:calc(var(--bandh) - 8px);padding:0 10px;border:0;border-radius:26px;justify-content:flex-start;gap:14px;background:var(--glass-bar);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 0 0 1px var(--glass-edge),var(--pill-shadow)}
 /* clock in a side strip: its own matching pill */
 body.sidestrip::after{content:"";position:fixed;z-index:45;pointer-events:none;right:4px;top:8px;height:92px;width:calc(env(safe-area-inset-right,0px) - 8px);
   border-radius:26px;background:var(--glass-bar);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 0 0 1px var(--glass-edge),var(--pill-shadow)}
+@media (orientation:landscape){body.sidestrip::after{top:16px;height:98px}}
 @media (orientation:portrait){body.sidestrip::after{top:56px;height:118px}}
 /* tab bar and add buttons share one row */
 nav.tabs{left:calc(50% - var(--dockw) / 2);right:auto;width:calc(var(--dockw) - var(--actw) - 8px);bottom:var(--navb);transform:translateZ(0);padding:4px;border:0;
@@ -353,6 +354,8 @@ nav.tabs .nb{top:2px}
 .fab button{position:relative}
 .fab svg{width:22px;height:22px}
 .toast{bottom:calc(var(--navb) + var(--navh) + 16px)}
+/* taps in the status band never reach the page, so sheet buttons move to the bottom bar there */
+.sheet .foot .mv{flex:0 0 auto;padding-inline:16px}
 @media (orientation:landscape) and (max-height:600px){
   :root{--navh:46px;--actw:220px;--dockw:min(860px,calc(100% - 32px))}
   nav.tabs button,.fab button{flex-direction:row;gap:6px;font-size:12px}
@@ -519,7 +522,7 @@ if(settings.setSnap===undefined){settings.setSnap=JSON.stringify({goals:settings
 var NHI_RE=/^[A-Z]{3}\d{4}$|^[A-Z]{3}\d{2}[A-Z]{2}$/;
 var view="log",filter="all",query="",year="all";
 var col=null,profileDoc=null,syncState="local",pushed=false;
-var BUILD="16 Dec 21:48";
+var BUILD="16 Dec 22:02";
 var STANDALONE=!(window.claude&&window.claude.use),pendingDel=lsGet("opl.pdel.v1",[]),syncBusy=false,lastSync=lsGet("opl.lastsync.v1",0);
 
 function mirror(){lsSet("opl.cases.v1",cases)}
@@ -798,7 +801,9 @@ function openView(c){
         c.followUpNote?h("div",{class:"vtext",text:c.followUpNote}):h("div",{class:"vtext small",text:"No note added."}),
         h("button",{class:"btn sm"+(c.followUp==="Yes"?" primary":""),type:"button",style:"margin-top:10px",onclick:function(){if(c.followUp==="Yes"){markFollowDone(c,function(){openView(c)})}else{c.followUp="Yes";saveCase(c);toast("Reopened");openView(c)}}},c.followUp==="Yes"?"Mark done":"Reopen")):null,
       h("section",{class:"vsec"},h("h3",{text:"Team"}),kv([["Your role",c.role],["Supervision",c.supervision],["Consultant",pres],["Other surgeons",c.others]])||h("div",{class:"vtext small",text:"Not recorded."})),
-      sec("Learning points",c.reflection,"vlearn"),
+      h("section",{class:"vsec vlearn"},h("h3",{text:"Learning points"+(c.pin==="Yes"?" · remembered":"")}),
+        c.reflection?h("div",{class:"vtext",style:"white-space:pre-wrap",text:c.reflection}):h("div",{class:"vtext small",text:"None recorded yet."}),
+        h("button",{class:"btn sm"+(c.reflection?"":" primary"),type:"button",style:"margin-top:10px",onclick:function(){openAddPoint(c,function(){openView(c)})}},c.reflection?"Add another":"Add learning point")),
       sec("Key steps",c.steps),
       sec("Findings / notes",c.notes),
       sec("Post-op plan",c.postOpPlan),
@@ -1094,7 +1099,7 @@ function renderLearn(root){
       h("button",{class:"btn",onclick:openRevise},"Revise")),
     h("div",{class:"filters"},
       [["pinned","Remember ("+pinned.length+")"],["all","All ("+pts.length+")"]].map(function(m){return h("button",{class:"f","aria-pressed":String(learnMode===m[0]),onclick:function(){learnMode=m[0];render()}},m[1])}),
-      h("button",{class:"f",onclick:openAddPoint},"+ Add point"))));
+      h("button",{class:"f",onclick:function(){openAddPoint()}},"+ Add point"))));
   root.append(h("div",{id:"learn-list"}));renderLearnList();
 }
 function renderLearnList(){
@@ -1103,7 +1108,7 @@ function renderLearnList(){
   if(learnQ){var q=learnQ.toLowerCase();pts=pts.filter(function(c){return [c.reflection,c.procedure,c.category,c.indication].join(" ").toLowerCase().indexOf(q)>=0})}
   if(!pts.length){box.append(h("div",{class:"empty"},h("h2",{text:learnMode==="pinned"?"Nothing pinned yet":"No learning points yet"}),
     h("p",{text:learnMode==="pinned"?"Tap Remember on a point you want to keep handy. Use Revise to flick through them.":"Add a learning point when you log a case, or tap + Add point to attach one to a recent case."}),
-    h("div",{class:"btnrow"},h("button",{class:"btn primary",onclick:openAddPoint},"Add a point"))));return}
+    h("div",{class:"btnrow"},h("button",{class:"btn primary",onclick:function(){openAddPoint()}},"Add a point"))));return}
   pts.forEach(function(c){
     box.append(h("div",{class:"card"},
       h("div",{style:"display:flex;justify-content:space-between;gap:10px;align-items:flex-start"},
@@ -1114,22 +1119,24 @@ function renderLearnList(){
       h("div",{class:"btnrow",style:"margin-top:10px"},h("button",{class:"btn sm",onclick:function(){openForm(c,null,{more:true})}},"Edit"))));
   });
 }
-function openAddPoint(){
-  var recent=cases.slice().sort(function(a,b){return (b.date||"").localeCompare(a.date||"")||(b.updated||0)-(a.updated||0)}).slice(0,25);
+function openAddPoint(c0,back){
+  var recent=c0?[c0]:cases.slice().sort(function(a,b){return (b.date||"").localeCompare(a.date||"")||(b.updated||0)-(a.updated||0)}).slice(0,25);
   if(!recent.length){toast("Log a case first");return}
   var sheet=$("#sheet");sheet.textContent="";sheet.hidden=false;document.body.style.overflow="hidden";
   var sel=h("select",{class:"in",id:"lp-case"},recent.map(function(c){return h("option",{value:c.id},fmtDate(c.date)+" · "+(c.procedure||"Untitled"))}));
   var ta=h("textarea",{class:"in",id:"lp-text",rows:"5",placeholder:"e.g. Make the incision big enough for a finger and keep it open to drain."});
   var pin=h("input",{type:"checkbox",id:"lp-pin",checked:true});
-  function close(){hideSheet(sheet);sheet.textContent="";document.body.style.overflow=""}
-  sheet.append(h("div",{class:"bar-top"},h("button",{class:"btn sm",type:"button",onclick:close},"Close"),h("h2",{text:"Add learning point"}),h("span",{style:"width:60px"})),
-    h("div",{class:"scroll"},h("div",{class:"fld"},h("label",{for:"lp-case"},"Case"),sel),h("div",{class:"fld"},h("label",{for:"lp-text"},"Learning point"),ta),
+  function close(){hideSheet(sheet);sheet.textContent="";document.body.style.overflow="";if(c0)markSel(null)}
+  function cancel(){close();if(back)back()}
+  sheet.append(h("div",{class:"bar-top"},h("button",{class:"btn sm",type:"button",onclick:cancel},c0?"Cancel":"Close"),h("h2",{text:"Add learning point"}),h("span",{style:"width:60px"})),
+    h("div",{class:"scroll"},c0?h("div",{class:"vhead"},h("h1",{class:"vtitle",text:c0.procedure||"Untitled procedure"}),h("div",{class:"vsub",text:[fmtDate(c0.date),ptName(c0),c0.patientId].filter(Boolean).join(" · ")}),
+        c0.reflection?h("div",{class:"vtext small",style:"margin-top:10px;white-space:pre-wrap",text:"Already recorded: "+c0.reflection}):null):h("div",{class:"fld"},h("label",{for:"lp-case"},"Case"),sel),h("div",{class:"fld"},h("label",{for:"lp-text"},"Learning point"),ta),
       h("label",{class:"toggle",for:"lp-pin"},h("span",{text:"Remember this point"}),pin)),
     h("div",{class:"foot"},h("button",{class:"btn primary",type:"button",onclick:function(){
       var t=ta.value.trim();if(!t){ta.focus();return}
       var c=cases.find(function(x){return x.id===sel.value});if(!c)return;
       c.reflection=(c.reflection?c.reflection.replace(/\s+$/,"")+"\n":"")+t;if(pin.checked)c.pin="Yes";
-      saveCase(c);close();toast("Learning point saved")}},"Save")));
+      saveCase(c);close();toast("Learning point saved");if(c0)openView(c)}},"Save")));
   setTimeout(function(){ta.focus()},60);
 }
 function openRevise(){
@@ -1360,12 +1367,12 @@ async function syncAll(manual){
 }
 function sheetCard(){
   var url=h("input",{class:"in",id:"s-url",placeholder:"https://script.google.com/macros/s/…/exec",autocomplete:"off",autocapitalize:"off",autocorrect:"off",value:settings.syncUrl||""});
-  var tok=h("input",{class:"in",id:"s-tok",placeholder:"The secret word from your script",autocomplete:"off",autocapitalize:"off",autocorrect:"off",value:settings.syncToken||""});
+  var tok=h("input",{class:"in",id:"s-tok",type:"password",placeholder:"The secret word from your script",autocomplete:"off",autocapitalize:"off",autocorrect:"off",value:settings.syncToken||""});
   var when=lastSync?new Date(lastSync).toLocaleString("en-NZ",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
   return h("div",{class:"card"},h("h2",{text:"Google Sheet sync"}),
     h("p",{text:sheetOn()?(syncState==="cloud"?"Connected. Each case is saved to your Google Sheet as you log it."+(when?" Last synced "+when+".":""):"Connected, but not synced yet. Cases stay on this phone until the sheet answers."):"Not connected. Cases stay on this phone only."}),
     h("div",{class:"fld"},h("label",{for:"s-url"},"Web app URL"),url),
-    h("div",{class:"fld"},h("label",{for:"s-tok"},"Secret word"),tok),
+    h("div",{class:"fld"},h("label",{for:"s-tok"},"Secret word"),h("div",{style:"display:flex;gap:8px"},(tok.style.flex="1",tok.style.minWidth="0",tok),h("button",{class:"btn",type:"button","aria-label":"Show or hide the secret word",onclick:function(e){var show=tok.type==="password";tok.type=show?"text":"password";e.currentTarget.textContent=show?"Hide":"Show"}},"Show"))),
     h("div",{class:"btnrow"},
       h("button",{class:"btn primary",onclick:function(){settings.syncUrl=url.value.trim();settings.syncToken=tok.value.trim();saveSettings();if(!sheetOn()){toast("Enter both the URL and the secret word");return}syncAll(true)}},"Save and sync"),
       sheetOn()?h("button",{class:"btn",onclick:function(){syncAll(true)}},"Sync now"):null,
@@ -1439,6 +1446,12 @@ var duoMQ=window.matchMedia("(min-width:820px) and (orientation:landscape) and (
 new MutationObserver(function(){document.body.classList.toggle("sheet-open",!$("#sheet").hidden);if(duoMQ.matches){if(view==="log")renderList();else render()}}).observe($("#sheet"),{attributes:true,attributeFilter:["hidden"]});
 function inset(side){var d=document.createElement("div");d.style.cssText="position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-"+side+",0px);visibility:hidden;pointer-events:none";document.body.append(d);var v=d.offsetHeight;d.remove();return v}
 function setBand(){document.body.classList.toggle("topband",inset("top")>=24);document.body.classList.toggle("sidestrip",inset("right")>=24)}
+function dockSheetButtons(){var sh=$("#sheet");if(!sh||sh.hidden||!document.body.classList.contains("topband"))return;
+  var bar=sh.querySelector(":scope>.bar-top");if(!bar)return;var btns=[].slice.call(bar.querySelectorAll("button"));if(!btns.length)return;
+  var foot=sh.querySelector(":scope>.foot");if(!foot){foot=h("div",{class:"foot"});sh.append(foot)}
+  var hasEdit=[].some.call(foot.querySelectorAll("button"),function(b){return /^edit/i.test(b.textContent.trim())});
+  btns.reverse().forEach(function(b){if(hasEdit&&/^edit$/i.test(b.textContent.trim())){b.remove();return}b.classList.add("mv");b.classList.remove("primary");foot.prepend(b)})}
+new MutationObserver(function(){dockSheetButtons()}).observe(document.getElementById("sheet"),{childList:true});
 function setFold(){setBand();
   var W=window.innerWidth,L=Math.max(screen.width||0,screen.height||0),fx=W/2;
   if(L>W&&L-W<240&&L/2>W*0.4&&L/2<W*0.6)fx=L/2;
@@ -1460,7 +1473,7 @@ function render(){
   fillLists();
   var main=$("#main");main.textContent="";document.body.dataset.tab=view;renderPh();
   [].forEach.call(document.querySelectorAll("#tabs button"),function(b){if(b.dataset.v===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
-  $("#fab").hidden=view==="more";
+  $("#fab").hidden=view!=="log";
   var nOpen=cases.filter(function(c){return c.followUp==="Yes"}).length+cases.filter(outcomeDue).length,nb=$("#tabs [data-v=follow] .nb");nb.hidden=!nOpen;nb.textContent=String(nOpen);
   if(view==="log")renderLog(main);else if(view==="follow")renderFollow(main);else if(view==="learn")renderLearn(main);else if(view==="stats")renderStats(main);else renderMore(main);
   if(view!=="log"&&typeof duoMQ!=="undefined"&&duoMQ.matches&&$("#sheet").hidden)twoCols(main);
@@ -1483,6 +1496,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
-<script>(function(){var B="1797410939";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
+<script>(function(){var B="1797411733";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
