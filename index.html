@@ -41,8 +41,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 /* iPhone side strip (clock/wifi at the right edge): the case list runs into the strip below the clock;
    a patch the colour of the page sits behind the clock so nothing scrolls under it */
 #list{margin-right:calc(16px - max(16px,env(safe-area-inset-right,0px)))}
-body::after{content:"";position:fixed;top:0;right:0;width:env(safe-area-inset-right,0px);height:180px;z-index:19;background:var(--bg);pointer-events:none}
-@media (orientation:landscape){body::after{height:100px}}
+
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -157,7 +156,7 @@ nav.tabs button{position:relative}
 .prog{height:10px;background:var(--bg);border-radius:3px;overflow:hidden;margin:8px 0 6px}.prog i{display:block;height:100%;background:var(--accent);border-radius:3px}
 nav.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs button[aria-current="page"]{color:var(--accent)}
-.fab{position:fixed;z-index:25;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));height:54px;padding:0;border-radius:27px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:16px;display:flex;align-items:stretch;gap:0;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.fab{position:fixed;z-index:25;right:16px;bottom:calc(var(--navb) + var(--navh) + 14px);height:54px;padding:0;border-radius:27px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:16px;display:flex;align-items:stretch;gap:0;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .fab button{flex:1 1 0;min-width:0;border:0;background:none;color:inherit;font:inherit;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 10px}
 .fab button+button{border-left:1px solid color-mix(in srgb,var(--accent-ink) 25%,transparent)}
 .fab{width:256px}
@@ -237,7 +236,7 @@ details.more[open] summary{border-bottom:1px solid var(--line);margin-bottom:14p
 details.more .fld:last-child{margin-bottom:14px}
 .mic{min-height:30px;padding:0 10px;border:1px solid var(--line);background:var(--surface);border-radius:6px;font:500 11px var(--mono);text-transform:uppercase}
 .mic[aria-pressed="true"]{background:var(--crit);color:#fff;border-color:var(--crit)}
-.toast{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;font-size:14px;max-width:calc(100% - 32px)}
+.toast{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(var(--navb) + var(--navh) + 80px);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;font-size:14px;max-width:calc(100% - 32px)}
 .toast[hidden]{display:none}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
 .toggle input{width:22px;height:22px;accent-color:var(--accent)}
@@ -311,12 +310,36 @@ body.sheet-open .wrap{width:calc(var(--split) - var(--pl) - var(--gut))}
 @keyframes sheetDown{to{transform:translateX(48px);opacity:0}}
 .sheet .bar-top,.sheet .scroll,.sheet .foot{padding-left:16px;padding-right:var(--rr)}
 .toast{left:calc(var(--split) + (100vw - var(--split)) / 2)}
+body.sheet-open nav.tabs{left:var(--pl);transform:none;width:calc(var(--split) - var(--pl))}
+body.sheet-open nav.tabs .tl{display:none}
+body.sheet-open nav.tabs .nb{left:calc(50% + 6px)}
 }
 .loghead{display:block}
 .ph .big{font:500 44px/1 var(--mono);color:var(--ink)}
 .ph .stats{display:flex;gap:28px}
 .ph .stats div{display:flex;flex-direction:column;gap:6px;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
 .ph p{margin:0;max-width:30ch}
+/* ---------- glass: header, clock and bottom bar ---------- */
+:root{--glass:color-mix(in srgb,var(--bg) 70%,transparent);--glass-bar:color-mix(in srgb,var(--surface) 72%,transparent);--glass-edge:color-mix(in srgb,var(--ink) 10%,transparent);
+  --navh:56px;--navb:max(8px,calc(env(safe-area-inset-bottom,0px) - 12px));--bandh:max(44px,env(safe-area-inset-top,0px))}
+header.top{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);margin-left:calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding-left:max(16px,env(safe-area-inset-left,0px));margin-right:calc(env(safe-area-inset-right,0px) - max(16px,env(safe-area-inset-right,0px)));padding-right:max(8px,calc(max(16px,env(safe-area-inset-right,0px)) - env(safe-area-inset-right,0px)))}
+body::before{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6)}
+/* the title sits in the status-bar band beside the clock instead of below it */
+body.topband{padding-top:0}
+body.topband::before{height:var(--bandh);z-index:19}
+body.topband header.top{top:0;min-height:var(--bandh);padding-block:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;justify-content:flex-start;margin-bottom:10px}
+@media (max-width:500px){body.topband .sync span{display:none}}
+/* glass pill behind the clock when it sits in a side strip */
+body::after{content:"";position:fixed;z-index:19;pointer-events:none;right:4px;top:56px;height:118px;
+  width:max(0px,calc(env(safe-area-inset-right,0px) - 8px));border-radius:24px;background:var(--glass-bar);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 0 0 1px var(--glass-edge)}
+@media (orientation:landscape){body::after{top:8px;height:92px}}
+/* floating glass tab bar */
+nav.tabs{left:50%;right:auto;bottom:var(--navb);width:min(440px,calc(100% - 32px));transform:translateX(-50%);padding:4px;border:0;border-radius:calc(var(--navh) / 2);
+  background:var(--glass-bar);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 0 0 1px var(--glass-edge),0 10px 30px rgba(0,0,0,.28)}
+nav.tabs button{min-height:calc(var(--navh) - 8px);font-size:11px;gap:2px;border-radius:calc(var(--navh) / 2 - 4px)}
+nav.tabs button[aria-current="page"]{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+nav.tabs .nb{top:2px}
+@media (orientation:landscape) and (max-height:600px){:root{--navh:46px} nav.tabs{width:min(600px,calc(100% - 32px))} nav.tabs button{flex-direction:row;gap:6px;font-size:12px} nav.tabs .nb{top:4px;left:26px}}
 </style>
 <style>html{color-scheme:light dark;-webkit-text-size-adjust:100%}body{margin:0;font-size:14px}[hidden]{display:none!important}</style>
 </head>
@@ -328,11 +351,11 @@ body.sheet-open .wrap{width:calc(var(--split) - var(--pl) - var(--gut))}
 </div>
 <div class="fab" id="fab" role="group" aria-label="Add a case"><button type="button" id="fab-log" aria-label="Log a new case"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Log case</button><button type="button" id="fab-paste" aria-label="Paste a case from a note"><svg viewBox="0 0 24 24"><rect x="7" y="5" width="11" height="15" rx="2"/><path d="M10 5V3.5h5V5"/></svg>Paste</button></div>
 <nav class="tabs" id="tabs">
-  <button data-v="log"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6"/></svg>Cases</button>
-  <button data-v="follow"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>Follow-up<span class="nb" hidden></span></button>
-  <button data-v="learn"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3-5 3z"/></svg>Learn</button>
-  <button data-v="stats"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Stats</button>
-  <button data-v="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>More</button>
+  <button data-v="log"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6"/></svg><span class="tl">Cases</span></button>
+  <button data-v="follow"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg><span class="tl">Follow-up</span><span class="nb" hidden></span></button>
+  <button data-v="learn"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3-5 3z"/></svg><span class="tl">Learn</span></button>
+  <button data-v="stats"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span class="tl">Stats</span></button>
+  <button data-v="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span class="tl">More</span></button>
 </nav>
 <div class="sheet" id="sheet" hidden></div>
 <div class="ph" id="ph" aria-live="polite"></div>
@@ -478,7 +501,7 @@ if(settings.setSnap===undefined){settings.setSnap=JSON.stringify({goals:settings
 var NHI_RE=/^[A-Z]{3}\d{4}$|^[A-Z]{3}\d{2}[A-Z]{2}$/;
 var view="log",filter="all",query="",year="all";
 var col=null,profileDoc=null,syncState="local",pushed=false;
-var BUILD="16 Dec 21:19";
+var BUILD="16 Dec 21:35";
 var STANDALONE=!(window.claude&&window.claude.use),pendingDel=lsGet("opl.pdel.v1",[]),syncBusy=false,lastSync=lsGet("opl.lastsync.v1",0);
 
 function mirror(){lsSet("opl.cases.v1",cases)}
@@ -1396,7 +1419,9 @@ function renderPh(){
 }
 var duoMQ=window.matchMedia("(min-width:820px) and (orientation:landscape) and (min-height:480px)"),lastNarrow=isNarrow(),lastDuo=duoMQ.matches;
 new MutationObserver(function(){document.body.classList.toggle("sheet-open",!$("#sheet").hidden);if(duoMQ.matches){if(view==="log")renderList();else render()}}).observe($("#sheet"),{attributes:true,attributeFilter:["hidden"]});
-function setFold(){
+function topInset(){var d=document.createElement("div");d.style.cssText="position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none";document.body.append(d);var v=d.offsetHeight;d.remove();return v}
+function setBand(){document.body.classList.toggle("topband",topInset()>=24)}
+function setFold(){setBand();
   var W=window.innerWidth,L=Math.max(screen.width||0,screen.height||0),fx=W/2;
   if(L>W&&L-W<240&&L/2>W*0.4&&L/2<W*0.6)fx=L/2;
   document.documentElement.style.setProperty("--fx",fx+"px");
@@ -1440,6 +1465,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
-<script>(function(){var B="1797409160";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
+<script>(function(){var B="1797410117";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
