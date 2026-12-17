@@ -558,7 +558,7 @@ if(settings.setSnap===undefined){settings.setSnap=JSON.stringify({goals:settings
 var NHI_RE=/^[A-Z]{3}\d{4}$|^[A-Z]{3}\d{2}[A-Z]{2}$/;
 var view="log",filter="all",query="",year="all";
 var col=null,profileDoc=null,syncState="local",pushed=false;
-var BUILD="17 Dec 20:20";
+var BUILD="17 Dec 20:22";
 var STANDALONE=!(window.claude&&window.claude.use),pendingDel=lsGet("opl.pdel.v1",[]),syncBusy=false,lastSync=lsGet("opl.lastsync.v1",0);
 
 function mirror(){lsSet("opl.cases.v1",cases)}
@@ -1540,14 +1540,21 @@ window.addEventListener("pageshow",repinSoon);window.addEventListener("focus",re
 ["resize","orientationchange"].forEach(function(t){window.addEventListener(t,repinSoon)});
 if(window.visualViewport)window.visualViewport.addEventListener("resize",function(){setTimeout(repin,350)});
 document.addEventListener("focusout",function(e){if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))setTimeout(repinSoon,250)});
-var barMiss=0,barTick=0;window.__repins=0;window.__barOff=function(){return barOff()};
-function barOff(){var nav=$("#tabs");if(!nav||nav.offsetParent===null&&getComputedStyle(nav).position!=="fixed")return 0;
+var barTY=0,barRaf=0;window.__repins=0;
+/* where the tab bar actually is versus where it should be, ignoring any correction already applied */
+function barNeed(){var nav=$("#tabs");if(!nav||getComputedStyle(nav).display==="none")return 0;
   var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return 0;
   var vv=window.visualViewport,H=vv?vv.height+vv.offsetTop:window.innerHeight,want=H-(parseFloat(getComputedStyle(nav).bottom)||0);
-  return Math.abs(nav.getBoundingClientRect().bottom-want)}
-function checkBar(){barTick=0;if(barOff()<=6){barMiss=0;return}window.__repins++;repin();
-  if(barOff()>6&&++barMiss<4){window.scrollBy(0,1);window.scrollBy(0,-1);repin()}}
-window.addEventListener("scroll",function(){if(!barTick)barTick=setTimeout(checkBar,200)},{passive:true});
+  return want-(nav.getBoundingClientRect().bottom-barTY)}
+function setBarTY(v){barTY=v;var t=v?"0 "+v+"px":"";document.querySelectorAll("nav.tabs,.fab").forEach(function(el){el.style.translate=t})}
+window.__barOff=function(){return Math.abs(barNeed()-barTY)};
+function checkBar(){barRaf=0;var need=barNeed();
+  if(Math.abs(need)<=4){if(barTY)setBarTY(0);return}
+  if(!barTY){window.__repins++;repin();need=barNeed();if(Math.abs(need)<=4)return}
+  /* iOS has stopped holding the bar to the screen: hold it there ourselves until it recovers */
+  if(Math.abs(need-barTY)>1)setBarTY(need)}
+window.addEventListener("scroll",function(){if(!barRaf)barRaf=requestAnimationFrame(checkBar)},{passive:true});
+if(window.visualViewport)window.visualViewport.addEventListener("scroll",function(){if(!barRaf)barRaf=requestAnimationFrame(checkBar)});
 function render(){
   fillLists();
   var main=$("#main");main.textContent="";document.body.dataset.tab=view;renderPh();
@@ -1582,6 +1589,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
-<script>(function(){var B="1797492016";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
+<script>(function(){var B="1797492165";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
