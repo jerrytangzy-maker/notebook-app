@@ -384,6 +384,7 @@ nav.tabs .nb{top:2px}
 .toast{bottom:calc(var(--navb) + var(--navh) + 16px)}
 /* taps in the status band never reach the page, so sheet buttons move to the bottom bar there */
 .sheet .foot .mv{flex:0 0 auto;padding-inline:16px}
+.sheet .foot .cl,.sheet .foot .btn.primary{flex:1 1 0}
 @media (orientation:landscape) and (max-height:600px){
   :root{--navh:46px;--actw:220px;--dockw:min(860px,calc(100% - 32px))}
   nav.tabs button,.fab button{flex-direction:row;gap:6px;font-size:12px}
@@ -526,9 +527,12 @@ function hideSheet(sheet){
   if(!sheet.hidden&&sheet.firstChild&&motionOK()){
     var g=h("div",{class:"sheet sheet-ghost","aria-hidden":"true"});while(sheet.firstChild)g.append(sheet.firstChild);
     document.body.append(g);g.addEventListener("animationend",function(){g.remove()});setTimeout(function(){g.remove()},600);
-    var row=selId&&!(window.duoMQ&&duoMQ.matches)&&document.querySelector('.row[data-id="'+selId+'"]'),rr=row&&row.getBoundingClientRect();
-    if(rr&&rr.bottom>0&&rr.top<window.innerHeight&&g.animate){var t=sheet.getBoundingClientRect();g.style.animation="none";
-      g.animate([{opacity:1},{opacity:0}],{duration:160,fill:"forwards"});morphTo({left:t.left,top:t.top,width:t.width,height:t.height},rr,300)}}
+    /* shrink back into the tile where it sits once the list has re-laid out (the Duo list widens when a case closes) */
+    var sid=selId;if(sid&&g.animate){var t=sheet.getBoundingClientRect(),from={left:t.left,top:t.top,width:t.width,height:t.height};g.style.animation="none";
+      g.animate([{opacity:1},{opacity:0}],{duration:200,fill:"forwards"});
+      requestAnimationFrame(function(){requestAnimationFrame(function(){var row=document.querySelector('.row[data-id="'+sid+'"]');if(!row||!$("#sheet").hidden)return;
+        var rr=row.getBoundingClientRect();if(rr.bottom<0||rr.top>window.innerHeight){row.scrollIntoView({block:"center"});rr=row.getBoundingClientRect()}
+        morphTo(from,{left:rr.left,top:rr.top,width:rr.width,height:rr.height},320)})})}}
   sheet.hidden=true;sheet.style.animation=""}
 var toastT;function toast(msg){var t=$("#toast"),was=!t.hidden;t.textContent="";
   if(/saved/i.test(msg)&&!/fail/i.test(msg))t.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path class="tick" d="M4 10.5l4 4 8-9"/></svg>';
@@ -553,7 +557,7 @@ if(settings.setSnap===undefined){settings.setSnap=JSON.stringify({goals:settings
 var NHI_RE=/^[A-Z]{3}\d{4}$|^[A-Z]{3}\d{2}[A-Z]{2}$/;
 var view="log",filter="all",query="",year="all";
 var col=null,profileDoc=null,syncState="local",pushed=false;
-var BUILD="17 Dec 07:07";
+var BUILD="17 Dec 19:48";
 var STANDALONE=!(window.claude&&window.claude.use),pendingDel=lsGet("opl.pdel.v1",[]),syncBusy=false,lastSync=lsGet("opl.lastsync.v1",0);
 
 function mirror(){lsSet("opl.cases.v1",cases)}
@@ -1491,7 +1495,9 @@ function dockSheetButtons(){var sh=$("#sheet");if(!sh||sh.hidden)return;
   var bar=sh.querySelector(":scope>.bar-top");if(!bar)return;var btns=[].slice.call(bar.querySelectorAll("button"));if(!btns.length)return;
   var foot=sh.querySelector(":scope>.foot");if(!foot){foot=h("div",{class:"foot"});sh.append(foot)}
   var hasEdit=[].some.call(foot.querySelectorAll("button"),function(b){return /^edit/i.test(b.textContent.trim())});
-  btns.reverse().forEach(function(b){if(hasEdit&&/^edit$/i.test(b.textContent.trim())){b.remove();return}b.classList.add("mv");b.classList.remove("primary");foot.prepend(b)})}
+  btns.reverse().forEach(function(b){var t=b.textContent.trim();if(hasEdit&&/^edit$/i.test(t)){b.remove();return}b.classList.remove("primary");
+    /* in a case view, Close is a full-size button to the right of Edit case */
+    if(hasEdit&&/^close$/i.test(t)){b.classList.add("cl");foot.append(b);return}b.classList.add("mv");foot.prepend(b)})}
 new MutationObserver(function(){dockSheetButtons()}).observe(document.getElementById("sheet"),{childList:true});
 function setFold(){setBand();
   var W=window.innerWidth,L=Math.max(screen.width||0,screen.height||0),fx=W/2;
@@ -1544,6 +1550,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
-<script>(function(){var B="1797444426";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
+<script>(function(){var B="1797490113";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
