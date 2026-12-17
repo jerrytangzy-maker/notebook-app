@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Operative Logbook</title>
 <meta name="claude:search" content="A personal surgical operative logbook app for logging cases, tracking follow-up, learning points and operating statistics. Cases show as dated tiles with role and urgency badges, with a floating glass tab bar and a case view that opens from its tile. Similar to a surgical case log or procedure diary.">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -33,16 +33,13 @@
   --warn:#f0a35e; --warn-soft:#3a2a17; --crit:#ff8a80; --ok:#7fd18a; --as:#f2d264; --as-soft:#3a3315; --ob:#8fd99a; --ob-soft:#173320; --crit-b:#d64545; --u-el:#8fb0f0; --u-ac:#f0a35e; --u-em:#ff8a80; --u-tr:#f48fb1; --canc:#9c3cc4; --canc-soft:#2a1733; --canc-ink:#d7a6ee; --lk:#7cc4f2; --lk-soft:#152c3d; --miss:#d9a85a; --miss-soft:#221c12; --fu:#ffb43a; --fu-ink:#241500; color-scheme:dark}
 
 *{box-sizing:border-box}
+html{touch-action:pan-x pan-y}
 html,body{min-height:100%}
 body{min-height:calc(100vh + env(safe-area-inset-top,0px));min-height:calc(100lvh + env(safe-area-inset-top,0px))}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   padding-block:env(safe-area-inset-top,0px) 150px;-webkit-text-size-adjust:100%}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
-/* the page scrolls inside body rather than the window: the window never moves, so iOS never has to re-pin the
-   fixed tab bar (it sometimes failed to and the bar drifted with the page) */
-html{height:100%;overflow:hidden}
-body{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 /* iPhone side strip (clock/wifi at the right edge): the case list runs into the strip below the clock;
    a patch the colour of the page sits behind the clock so nothing scrolls under it */
 #list{margin-right:calc(16px - max(16px,env(safe-area-inset-right,0px)))}
@@ -562,7 +559,7 @@ if(settings.setSnap===undefined){settings.setSnap=JSON.stringify({goals:settings
 var NHI_RE=/^[A-Z]{3}\d{4}$|^[A-Z]{3}\d{2}[A-Z]{2}$/;
 var view="log",filter="all",query="",year="all";
 var col=null,profileDoc=null,syncState="local",pushed=false;
-var BUILD="17 Dec 20:32";
+var BUILD="17 Dec 20:41";
 var STANDALONE=!(window.claude&&window.claude.use),pendingDel=lsGet("opl.pdel.v1",[]),syncBusy=false,lastSync=lsGet("opl.lastsync.v1",0);
 
 function mirror(){lsSet("opl.cases.v1",cases)}
@@ -1527,8 +1524,7 @@ function setFold(){setBand();
   document.documentElement.style.setProperty("--fx",fx+"px");
 }
 setFold();
-function toTop(){document.body.scrollTop=0;window.scrollTo(0,0)}
-function relayout(){setFold();var n=isNarrow(),d=duoMQ.matches;if(n!==lastNarrow||d!==lastDuo){lastNarrow=n;lastDuo=d;render();toTop()}}
+function relayout(){setFold();var n=isNarrow(),d=duoMQ.matches;if(n!==lastNarrow||d!==lastDuo){lastNarrow=n;lastDuo=d;render();window.scrollTo(0,0)}}
 function relayoutSoon(){relayout();setTimeout(relayout,250);setTimeout(relayout,800)}
 window.addEventListener("resize",relayout);
 if(duoMQ.addEventListener)duoMQ.addEventListener("change",relayoutSoon);
@@ -1553,7 +1549,7 @@ var TAB_ORDER=["log","follow","learn","stats","more"];
 function setTabInd(){var nav=$("#tabs");if(!nav)return;var ind=nav.querySelector(".tab-ind");if(!ind){ind=h("span",{class:"tab-ind","aria-hidden":"true"});nav.prepend(ind)}
   var i=Math.max(0,TAB_ORDER.indexOf(view)),prev=+(nav.style.getPropertyValue("--ti")||i);nav.style.setProperty("--ti",i);
   if(prev!==i&&motionOK()&&ind.animate){var d=Math.abs(i-prev);ind.animate([{transform:"scaleX(1) scaleY(1)"},{transform:"scaleX("+(1+0.18*d)+") scaleY(.86)",offset:.4},{transform:"scaleX(1) scaleY(1)"}],{duration:500,easing:"ease-out"})}}
-document.querySelectorAll("#tabs button").forEach(function(b){b.addEventListener("click",function(){var from=TAB_ORDER.indexOf(view),to=TAB_ORDER.indexOf(b.dataset.v),changed=from!==to;view=b.dataset.v;render();toTop();
+document.querySelectorAll("#tabs button").forEach(function(b){b.addEventListener("click",function(){var from=TAB_ORDER.indexOf(view),to=TAB_ORDER.indexOf(b.dataset.v),changed=from!==to;view=b.dataset.v;render();window.scrollTo(0,0);
   var m=$("#main");if(changed&&motionOK()&&m.animate){var dx=(to>from?1:-1)*36;
     m.animate([{opacity:0,transform:"translate3d("+dx+"px,0,0)"},{opacity:1,transform:"translate3d(0,0,0)"}],{duration:320,easing:"cubic-bezier(.2,.85,.25,1)"})}})});
 $("#fab-log").addEventListener("click",function(){openForm(null)});
@@ -1573,6 +1569,6 @@ window.claude&&window.claude.use&&(async function(){
 })();
 </script>
 
-<script>(function(){var B="1797492745";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
+<script>(function(){var B="1797493304";try{var u=new URL(location.href),cur=u.searchParams.get("b");fetch(u.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var B="(\d+)"/);if(m&&m[1]!==B&&m[1]!==cur){u.searchParams.set("b",m[1]);u.searchParams.delete("nc");location.replace(u.toString())}}).catch(function(){})}catch(e){}})()</script>
 </body>
 </html>
